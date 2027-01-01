@@ -74,6 +74,30 @@ function pitchMesh(THREE, building, textures, pitchKind) {
     group.add(goal);
   }
 
+  if (dirt) {
+    const ropeMat = mat(THREE, "#d8c39a", { roughness: 0.9 });
+    for (const z of [-width / 2 - 0.6, width / 2 + 0.6]) {
+      const rope = box(THREE, length + 1.2, 0.06, 0.06, ropeMat, 0.55);
+      rope.position.z = z;
+      group.add(rope);
+    }
+    for (const x of [-length / 2 - 0.6, length / 2 + 0.6]) {
+      const rope = box(THREE, 0.06, 0.06, width + 1.2, ropeMat, 0.55);
+      rope.position.x = x;
+      group.add(rope);
+    }
+    for (const [x, z] of [
+      [-length / 2, -width / 2],
+      [-length / 2, width / 2],
+      [length / 2, -width / 2],
+      [length / 2, width / 2],
+    ]) {
+      const stake = box(THREE, 0.1, 0.9, 0.1, mat(THREE, "#6b4a2c"), 0.45);
+      stake.position.set(x, 0, z);
+      group.add(stake);
+    }
+  }
+
   if (!dirt) {
     const flagMat = mat(THREE, "#e23b3b");
     for (const [x, z] of [
@@ -316,6 +340,14 @@ export function createBuildingMesh(THREE, building, ctx) {
     }
     case "equipment":
       group.add(box(THREE, 6, 1.2, 2.2, mat(THREE, "#6b4a2c", { map: textures.wood() }), 0.6));
+      if (building.id === "bench-north" && stage <= 3) {
+        const barrel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.6, 1.1, 10),
+          mat(THREE, "#6f8ea3", { roughness: 0.4, metalness: 0.2 }),
+        );
+        barrel.position.set(4.2, 0.55, 0);
+        group.add(barrel);
+      }
       break;
     case "fence": {
       const postMat = mat(THREE, "#6b4a2c", { map: textures.wood() });
