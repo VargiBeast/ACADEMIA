@@ -28,9 +28,9 @@ export function createMockPlayers(count = 12, seed = 34) {
       role: ROLES[i % ROLES.length],
       age: 13 + Math.floor(rand() * 4),
       kit: {
-        shirt: i % 2 ? "#c1f870" : "#f4f7f2",
+        shirt: ROLES[i % ROLES.length] === "GK" ? "#f0c14a" : "#c1f870",
         shorts: "#102419",
-        socks: "#dfe8d8",
+        socks: "#f4f7f2",
       },
     };
   });

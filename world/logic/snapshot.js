@@ -61,12 +61,19 @@ export function normalizeSnapshot(input = {}) {
   const buildings = buildingsHaveLayout
     ? incomingBuildings.map((b, i) => normalizeBuilding(b, i))
     : layoutForStage(stage, layoutName);
-  const players = asArray(base.players).map((p, i) => ({
-    id: String(p.id || `player-${i + 1}`),
-    name: p.name || `Player ${i + 1}`,
-    role: p.role || p.position || p.positions?.[0] || "MF",
-    kit: p.kit || kitFromIndex(i),
-  }));
+  const players = asArray(base.players).map((p, i) => {
+    const role = p.role || p.position || p.positions?.[0] || "MF";
+    return {
+      id: String(p.id || `player-${i + 1}`),
+      name: p.name || `Player ${i + 1}`,
+      role,
+      kit: p.kit || {
+        shirt: role === "GK" ? "#f0c14a" : "#c1f870",
+        shorts: "#102419",
+        socks: "#f4f7f2",
+      },
+    };
+  });
   return {
     schemaVersion: base.schemaVersion || SCHEMA_VERSION,
     seed: base.seed ?? 34,

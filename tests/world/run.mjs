@@ -206,6 +206,7 @@ test("GROK 2 snapshots without building coordinates still generate a campus", ()
   assert.equal(snap.academy.stage, 9);
   assert.ok(snap.buildings.some((b) => b.id === "pitch-main"));
   assert.equal(snap.players[0].role, "ST");
+  assert.equal(snap.players[0].kit.shirt, "#c1f870");
 });
 
 test("themes and locations resolve to distinct looks", () => {
