@@ -51,6 +51,7 @@ Returned methods:
 | `rotatePlacement(delta)` / `cancelPlacement()` | Rotate or cancel the ghost |
 | `removeSelected()` / `undoConstruction()` / `redoConstruction()` | Edit the custom layout |
 | `playReplay(replay)` / `pauseReplay()` / `setReplaySpeed(n)` | Drive a GROK 2 match replay |
+| `setReducedMotion(flag)` / `getCampusRoutine()` | Freeze motion, or read the current campus session |
 
 If WebGL is missing, `createWorld` returns a fallback object with the same methods.
 
@@ -97,7 +98,7 @@ If a simulation snapshot includes `academy.stage`, `players` and `staff`, the wo
 
 ## GROK 2 mock
 
-`/world/mock/simulation-mock.js` supplies players and staff for the demo. Replace it with `/simulation/` snapshots when that module lands. The world only reads `players[].id/name/role/kit`.
+`/world/mock/simulation-mock.js` remains the offline fallback. The demo prefers `/simulation/` through `createSimulation` and `simulateMatch`. The world reads `players[].id/name/role/kit` and maps GROK 2 building names such as `dirt_pitch` when coordinates are present.
 
 ## Integration notes for Codex
 

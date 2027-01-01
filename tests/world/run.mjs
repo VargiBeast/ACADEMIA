@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { listStages, stagesAreDistinct, getStage, clampStage } from "../../world/logic/stages.js";
 import { layoutForStage, assistedLayouts } from "../../world/logic/layouts.js";
 import { validatePlacement, findCollisions, snap } from "../../world/logic/collision.js";
@@ -262,6 +264,23 @@ test("core pitch and stadium buildings cannot be removed", () => {
 
 test("GROK 2 theme labels normalize to world theme keys", () => {
   assert.equal(normalizeTheme("Scandinavian"), "scandinavian");
+});
+
+test("service worker precaches every world module and Three.js", () => {
+  const sw = readFileSync(new URL("../../sw.js", import.meta.url), "utf8");
+  const files = [];
+  function walk(dir, prefix) {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path, `${prefix}${name}/`);
+      else if (/\.(js|css|html)$/.test(name)) files.push(`${prefix}${name}`);
+    }
+  }
+  walk(new URL("../../world", import.meta.url).pathname, "world/");
+  files.push("assets/world/vendor/three/three.module.js");
+  for (const file of files) {
+    assert.ok(sw.includes(`"${file}"`), `sw.js missing ${file}`);
+  }
 });
 
 test("campus routines change across the day", () => {
