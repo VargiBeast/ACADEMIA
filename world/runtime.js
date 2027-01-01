@@ -98,6 +98,10 @@ export async function createRuntime(THREE, container, options = {}) {
   );
   ghost.visible = false;
   scene.add(ghost);
+  const grid = new THREE.GridHelper(120, 60, "#c1f870", "#2d4a3a");
+  grid.position.y = 0.08;
+  grid.visible = false;
+  scene.add(grid);
   const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const groundHit = new THREE.Vector3();
 
@@ -278,6 +282,17 @@ export async function createRuntime(THREE, container, options = {}) {
     paused = document.hidden;
   };
   document.addEventListener("visibilitychange", onVisibility);
+  const onKeyPlace = (event) => {
+    if (event.key === "r" || event.key === "R") {
+      rotateGhost(placement, 90);
+      refreshGhost();
+    }
+    if (event.key === "Escape") {
+      cancelPlacement(placement);
+      ghost.visible = false;
+    }
+  };
+  window.addEventListener("keydown", onKeyPlace);
   resize();
   rebuild();
   controls.applyMode(options.cameraMode || "orbit");
@@ -354,6 +369,7 @@ export async function createRuntime(THREE, container, options = {}) {
       if (!CONSTRUCTION_MODES.includes(mode)) return;
       construction.mode = mode;
       snapshot.academy.constructionMode = mode;
+      grid.visible = mode === "custom";
     },
     setTheme(nextTheme) {
       theme = nextTheme;
@@ -392,6 +408,7 @@ export async function createRuntime(THREE, container, options = {}) {
       canvas.removeEventListener("pointermove", onPointerMovePlace);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("keydown", onKeyPlace);
       controls.dispose();
       weather.dispose();
       vegetation.dispose();
@@ -425,6 +442,7 @@ export async function createRuntime(THREE, container, options = {}) {
     },
     beginPlacement(type) {
       construction.mode = "custom";
+      grid.visible = true;
       beginPlace(placement, type);
       refreshGhost();
     },

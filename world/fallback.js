@@ -53,6 +53,7 @@ export function createFallbackWorld(container, options = {}) {
     undoConstruction() {},
     redoConstruction() {},
     playReplay() {},
+    setConstructionMode() {},
     getReplay() {
       return null;
     },
