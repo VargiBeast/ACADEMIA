@@ -194,6 +194,9 @@ try {
   check("mobile viewport width", mobileWidth > 300, String(mobileWidth));
   const canvasBox = await evaluate(cdp, `(() => { const c = document.querySelector('#viewport canvas'); return c ? { w: c.clientWidth, h: c.clientHeight } : null; })()`);
   check("mobile canvas fills viewport", canvasBox && canvasBox.w > 300 && canvasBox.h > 200, JSON.stringify(canvasBox));
+  await evaluate(cdp, `document.querySelector('#startPlace').click()`);
+  const mobilePlace = await evaluate(cdp, "document.querySelector('#placeStatus')?.textContent || ''");
+  check("mobile placement can start", /Placing|free plot|Click/.test(mobilePlace), mobilePlace);
 
   const index = await fetch(`${BASE}/`);
   const indexHtml = await index.text();
