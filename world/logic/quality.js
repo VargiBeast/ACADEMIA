@@ -20,7 +20,7 @@ export const QUALITY_PRESETS = {
     grassTufts: 180,
     characterLodDistance: 42,
     antialias: true,
-    weatherParticles: 220,
+    weatherParticles: 360,
     maxLights: 4,
   },
   high: {
