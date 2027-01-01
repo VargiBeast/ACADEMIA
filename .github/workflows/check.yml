@@ -7,4 +7,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node --check campus.js && node --check sw.js && node test.mjs
+      - run: node --check campus.js && node --check sw.js && node test.mjs && node tests/world/run.mjs
