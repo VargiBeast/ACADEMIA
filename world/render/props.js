@@ -87,6 +87,53 @@ export function createThemeLandmarks(THREE, look = {}, stage = 1) {
   };
 }
 
+export function createScoreboard(THREE) {
+  const group = new THREE.Group();
+  group.name = "scoreboard";
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+  const texture = new THREE.CanvasTexture(canvas);
+  const board = new THREE.Mesh(
+    new THREE.BoxGeometry(8, 3.2, 0.3),
+    new THREE.MeshStandardMaterial({ map: texture, roughness: 0.5 }),
+  );
+  board.position.y = 4.2;
+  const post = new THREE.Mesh(
+    new THREE.BoxGeometry(0.3, 4.2, 0.3),
+    new THREE.MeshStandardMaterial({ color: "#8b9298", metalness: 0.4 }),
+  );
+  post.position.y = 2.1;
+  group.add(board, post);
+  group.position.set(0, 0, -34);
+  group.visible = false;
+
+  function paint(home = 0, away = 0) {
+    ctx.fillStyle = "#102419";
+    ctx.fillRect(0, 0, 256, 96);
+    ctx.fillStyle = "#c1f870";
+    ctx.font = "bold 42px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`${home} – ${away}`, 128, 62);
+    texture.needsUpdate = true;
+  }
+  paint(0, 0);
+
+  return {
+    group,
+    setVisible(visible) {
+      group.visible = Boolean(visible);
+    },
+    setScore(home, away) {
+      paint(home, away);
+    },
+    dispose() {
+      texture.dispose();
+    },
+  };
+}
+
 export function campusRoutine(hour) {
   const t = Number(hour) || 0;
   if (t < 7 || t >= 19) return "evening";

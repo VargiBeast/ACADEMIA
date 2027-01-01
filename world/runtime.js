@@ -27,7 +27,7 @@ import { resolveLook } from "./logic/themes.js";
 import { createCrowd } from "./render/crowd.js";
 import { createVehicles } from "./render/vehicles.js";
 import { createVisitors } from "./render/visitors.js";
-import { createTrainingProps, createThemeLandmarks, campusRoutine } from "./render/props.js";
+import { createTrainingProps, createThemeLandmarks, createScoreboard, campusRoutine } from "./render/props.js";
 
 function hintsFromWindow() {
   return {
@@ -123,8 +123,9 @@ export async function createRuntime(THREE, container, options = {}) {
   let vehicles = createVehicles(THREE, 1);
   let visitors = createVisitors(THREE, 1);
   const trainingProps = createTrainingProps(THREE);
+  const scoreboard = createScoreboard(THREE);
   let landmarks = createThemeLandmarks(THREE, look, 1);
-  scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group, landmarks.group);
+  scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group, landmarks.group, scoreboard.group);
 
   const controls = createCameraController(THREE, camera, canvas, () => snapshot.buildings);
   const raycaster = new THREE.Raycaster();
@@ -390,6 +391,7 @@ export async function createRuntime(THREE, container, options = {}) {
         }
         ball.position.set(frame.x, 0.35, frame.z);
         if (frame.type === "goal" || frame.type === "penalty_goal") crowdCheer = 1.6;
+        if (frame.score) scoreboard.setScore(frame.score.home, frame.score.away);
         if (controls.state.mode === "cinematic") {
           controls.state.desiredTarget.set(frame.x, 2.2, frame.z);
         }
@@ -635,7 +637,12 @@ export async function createRuntime(THREE, container, options = {}) {
       if (replayPlaying) {
         ensureReplayCast();
         controls.state.radius = Math.min(controls.state.radius, 54);
-      } else clearReplayCast();
+        scoreboard.setVisible(snapshot.academy.stage >= 14);
+        scoreboard.setScore(0, 0);
+      } else {
+        clearReplayCast();
+        scoreboard.setVisible(false);
+      }
       return replay;
     },
     pauseReplay() {
