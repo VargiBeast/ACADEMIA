@@ -198,6 +198,11 @@ try {
   const mobilePlace = await evaluate(cdp, "document.querySelector('#placeStatus')?.textContent || ''");
   check("mobile placement can start", /Placing|free plot|Click/.test(mobilePlace), mobilePlace);
 
+  await cdp.send("Page.navigate", { url: `${BASE}/world/demo.html?fallback=1` });
+  await delay(1200);
+  const fallbackText = await evaluate(cdp, "document.querySelector('.academia-world-fallback')?.textContent || ''");
+  check("fallback card renders without WebGL", /ACADEMIA campus/.test(fallbackText) && /buildings/.test(fallbackText), fallbackText.slice(0, 120));
+
   const index = await fetch(`${BASE}/`);
   const indexHtml = await index.text();
   check("existing game index still served", index.ok && indexHtml.includes("ACADEMIA"));

@@ -56,6 +56,7 @@ if (savedLayout?.stage) {
 }
 if (savedLayout?.theme) document.querySelector("#theme").value = savedLayout.theme;
 const world = await createWorld(viewport, {
+  forceFallback: new URLSearchParams(location.search).get("fallback") === "1",
   snapshot: savedLayout?.buildings?.length
     ? { ...snapshotFor(savedLayout.stage || 1), buildings: savedLayout.buildings, academy: { ...snapshotFor(savedLayout.stage || 1).academy, stage: savedLayout.stage || 1, theme: savedLayout.theme || "scandinavian" } }
     : snapshotFor(1),
