@@ -239,6 +239,10 @@ document.querySelector("#playMatch").addEventListener("click", async () => {
     world.setState(liveAcademy.snapshot);
   }
   const played = await simulateAcademyMatch(liveAcademy);
+  document.querySelector("#hour").value = "16.5";
+  world.setTimeOfDay(16.5);
+  world.setCameraMode("cinematic");
+  showRoutine();
   world.playReplay?.(played.replay);
   document.querySelector("#scoreline").textContent =
     `${played.replay.homeName} ${played.replay.score.home}–${played.replay.score.away} ${played.replay.awayName} · ${played.source}`;
