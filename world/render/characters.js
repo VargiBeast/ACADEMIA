@@ -117,8 +117,14 @@ export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }, hour =
     actor.activity = i % 4 === 0 ? "shoot" : "pass";
   });
   if (ball) {
-    ball.position.x = pitchCenter.x + Math.cos(t * 1.4) * 8;
-    ball.position.z = pitchCenter.z + Math.sin(t * 1.1) * 5;
-    ball.position.y = 0.22 + Math.abs(Math.sin(t * 3.2)) * 0.55;
+    if (shelter) {
+      ball.position.x = -44 + Math.cos(t * 1.1) * 2;
+      ball.position.z = -8 + Math.sin(t * 0.9) * 2;
+      ball.position.y = 0.22;
+    } else {
+      ball.position.x = pitchCenter.x + Math.cos(t * 1.4) * 8;
+      ball.position.z = pitchCenter.z + Math.sin(t * 1.1) * 5;
+      ball.position.y = 0.22 + Math.abs(Math.sin(t * 3.2)) * 0.55;
+    }
   }
 }
