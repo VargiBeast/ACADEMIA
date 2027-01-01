@@ -89,6 +89,7 @@ export function animateFootballer(actor, t, reducedMotion) {
 export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }) {
   const n = actors.length;
   actors.forEach((actor, i) => {
+    if (actor.player.role === "STAFF") return;
     const ring = actor.player.role === "GK" ? 0 : 1;
     if (actor.player.role === "GK") {
       actor.group.position.x = pitchCenter.x - 28;

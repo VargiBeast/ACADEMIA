@@ -56,14 +56,15 @@ export function normalizeSnapshot(input = {}) {
   const academy = { ...(base.academy || {}) };
   const stage = clampStage(academy.stage ?? base.stage ?? 1);
   const layoutName = academy.layout || "automatic";
-  const buildings =
-    asArray(base.buildings).length > 0
-      ? asArray(base.buildings).map((b, i) => normalizeBuilding(b, i))
-      : layoutForStage(stage, layoutName);
+  const incomingBuildings = asArray(base.buildings);
+  const buildingsHaveLayout = incomingBuildings.some((b) => Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.z)));
+  const buildings = buildingsHaveLayout
+    ? incomingBuildings.map((b, i) => normalizeBuilding(b, i))
+    : layoutForStage(stage, layoutName);
   const players = asArray(base.players).map((p, i) => ({
     id: String(p.id || `player-${i + 1}`),
     name: p.name || `Player ${i + 1}`,
-    role: p.role || "MF",
+    role: p.role || p.positions?.[0] || "MF",
     kit: p.kit || kitFromIndex(i),
   }));
   return {

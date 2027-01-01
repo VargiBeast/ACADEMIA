@@ -7,7 +7,8 @@ The 3D academy lives in `/world/`, `/assets/world/`, `/tests/world/` and this do
 Open `/world/demo.html` from a static server or GitHub Pages:
 
 - Local: `python3 -m http.server` then visit `/world/demo.html`
-- Production path after merge: `https://vargibeast.github.io/ACADEMIA/world/demo.html`
+- Production: `https://vargibeast.github.io/ACADEMIA/world/demo.html`
+- The live game header includes a small `3D campus` link to this demo.
 
 The demo uses a local simulation mock because GROK 2 data is optional.
 
@@ -85,6 +86,10 @@ Legacy mapping used until Codex migrates saves:
 | 2 Training center | 7 |
 | 3 Elite campus | 15 |
 | 4 Football city | 23 |
+
+## GROK 2 snapshots
+
+If a simulation snapshot includes `academy.stage`, `players` and `staff`, the world can render it directly. GROK 2 buildings currently omit `x/z`, so the world generates the default layout for that stage. Player `positions[0]` is accepted when `role` is absent.
 
 ## GROK 2 mock
 

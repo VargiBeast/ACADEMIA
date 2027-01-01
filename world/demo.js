@@ -17,7 +17,12 @@ function log(message) {
 
 function snapshotFor(stage) {
   return createMockSnapshot({
-    academy: { stage: Number(stage), name: "Trondheim" },
+    academy: {
+      stage: Number(stage),
+      name: "Trondheim",
+      theme: document.querySelector("#theme").value,
+      location: document.querySelector("#location").value,
+    },
     settings: {
       timeOfDay: Number(document.querySelector("#hour").value),
       weather: document.querySelector("#weather").value,
@@ -69,6 +74,20 @@ stageInput.addEventListener("input", () => {
 document.querySelector("#hour").addEventListener("input", (e) => world.setTimeOfDay(e.target.value));
 document.querySelector("#weather").addEventListener("change", (e) => world.setWeather(e.target.value));
 document.querySelector("#quality").addEventListener("change", (e) => world.setQuality(e.target.value));
+document.querySelector("#theme").addEventListener("change", (e) => world.setTheme(e.target.value));
+document.querySelector("#location").addEventListener("change", () => world.setState(snapshotFor(stageInput.value)));
+document.querySelector("#placeShop").addEventListener("click", () => {
+  world.setConstructionMode("custom");
+  const result = world.commitPlacement?.({
+    id: `shop-${Date.now()}`,
+    type: "shop",
+    x: 18,
+    z: 44,
+    rotation: 0,
+  });
+  log(result?.ok ? "Shop placed" : `Placement blocked: ${(result?.reasons || []).join(", ")}`);
+});
+document.querySelector("#undoBuild").addEventListener("click", () => world.undoConstruction?.());
 document.querySelector("#construction").addEventListener("change", (e) => {
   world.setConstructionMode(e.target.value);
   if (e.target.value === "assisted") {

@@ -162,6 +162,7 @@ try {
   const index = await fetch(`${BASE}/`);
   const indexHtml = await index.text();
   check("existing game index still served", index.ok && indexHtml.includes("ACADEMIA"));
+  check("game header links to the 3D demo", indexHtml.includes("world/demo.html"));
 
   await cdp.send("Page.navigate", { url: `${BASE}/world/demo.html?fallback=1` });
 } catch (error) {

@@ -20,6 +20,7 @@ import {
 } from "../../world/logic/camera-math.js";
 import { createMockSnapshot, createLegacyMock, createMockPlayers } from "../../world/mock/simulation-mock.js";
 import { CAMERA_MODES, CONSTRUCTION_MODES } from "../../world/logic/constants.js";
+import { resolveLook, THEME_LOOKS, LOCATION_LOOKS } from "../../world/logic/themes.js";
 
 const results = [];
 function test(name, fn) {
@@ -174,6 +175,27 @@ test("stage layouts avoid hard overlaps for the first milestone stages", () => {
     const hits = findCollisions(buildings);
     assert.equal(hits.length, 0, `stage ${stage} collisions: ${JSON.stringify(hits)}`);
   }
+});
+
+test("GROK 2 snapshots without building coordinates still generate a campus", () => {
+  const snap = normalizeSnapshot({
+    schemaVersion: "2.0.0",
+    academy: { name: "Trondheim", stage: 9, theme: "scandinavian" },
+    buildings: [{ id: "clubhouse", type: "clubhouse", level: 1 }],
+    players: [{ id: "p1", name: "Ada Berg", positions: ["ST"] }],
+    staff: [{ id: "s1", name: "Coach", role: "coach" }],
+  });
+  assert.equal(snap.academy.stage, 9);
+  assert.ok(snap.buildings.some((b) => b.id === "pitch-main"));
+  assert.equal(snap.players[0].role, "ST");
+});
+
+test("themes and locations resolve to distinct looks", () => {
+  assert.equal(Object.keys(THEME_LOOKS).length, 10);
+  assert.equal(Object.keys(LOCATION_LOOKS).length, 10);
+  assert.equal(resolveLook("manhattan", "central-manhattan").skyline, true);
+  assert.equal(resolveLook("scandinavian", "rural-trondheim").snow, true);
+  assert.notEqual(resolveLook("mediterranean").wall, resolveLook("scandinavian").wall);
 });
 
 const failed = results.filter((r) => !r.ok);

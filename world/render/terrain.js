@@ -1,4 +1,4 @@
-export function createTerrain(THREE, textures, landRadius) {
+export function createTerrain(THREE, textures, landRadius, look = {}) {
   const group = new THREE.Group();
   group.name = "terrain";
 
@@ -6,7 +6,7 @@ export function createTerrain(THREE, textures, landRadius) {
     new THREE.CircleGeometry(landRadius + 36, 64),
     new THREE.MeshStandardMaterial({
       map: textures.grass(),
-      color: "#4c9a45",
+      color: look.grass || "#4c9a45",
       roughness: 0.95,
     }),
   );
@@ -23,7 +23,7 @@ export function createTerrain(THREE, textures, landRadius) {
   group.add(hills);
 
   const mountainMat = new THREE.MeshStandardMaterial({
-    color: "#6d7f78",
+    color: look.mountain || "#6d7f78",
     roughness: 0.92,
     flatShading: true,
   });
@@ -38,6 +38,7 @@ export function createTerrain(THREE, textures, landRadius) {
     const cap = new THREE.Mesh(new THREE.ConeGeometry(7 + (i % 3) * 2, h * 0.28, 5), snowMat);
     cap.position.copy(mountain.position);
     cap.position.y = h * 0.72;
+    cap.visible = look.snow !== false;
     group.add(cap);
   }
 
@@ -54,7 +55,18 @@ export function createTerrain(THREE, textures, landRadius) {
   );
   water.rotation.x = -Math.PI / 2;
   water.position.set(-landRadius - 10, -0.6, 48);
+  water.visible = look.water !== false;
   group.add(water);
+
+  if (look.skyline) {
+    const towerMat = new THREE.MeshStandardMaterial({ color: "#8b97a3", roughness: 0.45, metalness: 0.2 });
+    for (let i = 0; i < 16; i++) {
+      const h = 18 + (i % 6) * 8;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(8 + (i % 3) * 2, h, 8), towerMat);
+      tower.position.set(-90 + i * 12, h / 2 - 2, -landRadius - 70 - (i % 4) * 8);
+      group.add(tower);
+    }
+  }
 
   return {
     group,

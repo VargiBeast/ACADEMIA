@@ -12,6 +12,7 @@ import { createFootballer, createBall, animateFootballer, placeDrill } from "./r
 import { createWeather } from "./render/weather.js";
 import { createLighting } from "./render/lighting.js";
 import { createCameraController } from "./render/camera-controller.js";
+import { resolveLook } from "./logic/themes.js";
 
 function hintsFromWindow() {
   return {
@@ -60,7 +61,8 @@ export async function createRuntime(THREE, container, options = {}) {
   const textures = createTextureFactory(THREE);
   const sky = createSky(THREE, scene);
   const lighting = createLighting(THREE, scene, qualityInfo.preset);
-  let terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius);
+  let look = resolveLook(snapshot.academy.theme, snapshot.academy.location);
+  let terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, look);
   scene.add(terrain.group);
   let vegetation = createVegetation(
     THREE,
@@ -129,10 +131,26 @@ export async function createRuntime(THREE, container, options = {}) {
       actors.push(actor);
       scene.add(actor.group);
     });
+    look = resolveLook(snapshot.academy.theme, snapshot.academy.location);
     sky.setHour(hour, weatherName);
     lighting.setHour(hour, stage.id >= 6);
     weather.setWeather(weatherName);
     scene.fog.color.set(hour < 6.5 || hour > 19.4 ? "#1a2740" : "#c9d7c4");
+    snapshot.staff.slice(0, 5).forEach((member, i) => {
+      const actor = createFootballer(
+        THREE,
+        {
+          id: member.id,
+          name: member.name,
+          role: "STAFF",
+          kit: { shirt: "#d9dde0", shorts: "#1b2c24", socks: "#f4f7f2" },
+        },
+        lod,
+      );
+      actor.group.position.set(48 + i * 2.2, 0, 22);
+      actors.push(actor);
+      scene.add(actor.group);
+    });
   }
 
   function pick(event) {
@@ -167,6 +185,10 @@ export async function createRuntime(THREE, container, options = {}) {
 
   canvas.addEventListener("pointerup", pick);
   window.addEventListener("resize", resize);
+  const onVisibility = () => {
+    paused = document.hidden;
+  };
+  document.addEventListener("visibilitychange", onVisibility);
   resize();
   rebuild();
   controls.applyMode(options.cameraMode || "orbit");
@@ -229,6 +251,9 @@ export async function createRuntime(THREE, container, options = {}) {
     setTheme(nextTheme) {
       theme = nextTheme;
       snapshot.academy.theme = nextTheme;
+      scene.remove(terrain.group);
+      terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, resolveLook(theme, snapshot.academy.location));
+      scene.add(terrain.group);
       rebuild();
     },
     setWeather(nextWeather) {
@@ -258,6 +283,7 @@ export async function createRuntime(THREE, container, options = {}) {
       cancelAnimationFrame(raf);
       canvas.removeEventListener("pointerup", pick);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
       controls.dispose();
       weather.dispose();
       vegetation.dispose();
