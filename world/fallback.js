@@ -40,6 +40,7 @@ export function createFallbackWorld(container, options = {}) {
     setWeather() {},
     setTimeOfDay() {},
     setQuality() {},
+    setReducedMotion() {},
     pause() {},
     resume() {},
     resize() {},

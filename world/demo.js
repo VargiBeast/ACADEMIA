@@ -42,8 +42,17 @@ placeableCatalog().forEach((item) => {
   placeType.appendChild(option);
 });
 
+const savedLayout = (() => {
+  try {
+    return JSON.parse(localStorage.getItem("academia-world-demo-layout") || "null");
+  } catch {
+    return null;
+  }
+})();
 const world = await createWorld(viewport, {
-  snapshot: snapshotFor(1),
+  snapshot: savedLayout?.buildings?.length
+    ? { ...snapshotFor(savedLayout.stage || 1), buildings: savedLayout.buildings, academy: { ...snapshotFor(savedLayout.stage || 1).academy, stage: savedLayout.stage || 1, theme: savedLayout.theme || "scandinavian" } }
+    : snapshotFor(1),
   onReady(info) {
     status.textContent = info.fallback
       ? "Fallback renderer active"
@@ -71,6 +80,13 @@ const world = await createWorld(viewport, {
     log(`Upgrade preview: ${id}`);
   },
   onPlacementRequest(building) {
+    const snap = world.getSnapshot?.();
+    try {
+      localStorage.setItem(
+        "academia-world-demo-layout",
+        JSON.stringify({ stage: snap?.academy?.stage, theme: snap?.academy?.theme, buildings: snap?.buildings || [] }),
+      );
+    } catch {}
     log(`Placement request: ${building.id}`);
   },
   onPlacementPreview(preview) {
@@ -137,6 +153,10 @@ document.querySelector("#quality").addEventListener("change", (e) => world.setQu
 document.querySelector("#lowPower").addEventListener("change", (e) => {
   world.setQuality(e.target.checked ? "low" : document.querySelector("#quality").value);
   log(e.target.checked ? "Low-power rendering" : "Quality restored");
+});
+document.querySelector("#reducedMotion").addEventListener("change", (e) => {
+  world.setReducedMotion?.(e.target.checked);
+  log(e.target.checked ? "Reduced motion on" : "Reduced motion off");
 });
 
 function drawMinimap() {

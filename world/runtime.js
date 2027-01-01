@@ -38,7 +38,7 @@ function hintsFromWindow() {
 }
 
 export async function createRuntime(THREE, container, options = {}) {
-  const reducedMotion =
+  let reducedMotion =
     options.reducedMotion ?? window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
   let qualityInfo = resolveQuality(options.quality || "auto", {
     ...hintsFromWindow(),
@@ -480,6 +480,9 @@ export async function createRuntime(THREE, container, options = {}) {
       hour = Number(nextHour) || 0;
       trainingProps.setRoutine(campusRoutine(hour));
       rebuild();
+    },
+    setReducedMotion(value) {
+      reducedMotion = Boolean(value);
     },
     setQuality(quality) {
       qualityInfo = resolveQuality(quality, { ...hintsFromWindow(), lowPower: options.lowPower });
