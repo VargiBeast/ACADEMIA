@@ -18,15 +18,7 @@ const sites = [
     "Football city",
   ],
   cost = [450, 1800, 5600, 16000],
-  licenses = ["Grassroots", "UEFA C", "UEFA B", "UEFA A", "UEFA Pro"],
-  teams = [
-    "Fjord FC",
-    "Viking Bay",
-    "Northside",
-    "Polar Athletic",
-    "Harbor Town",
-    "Forest United",
-  ];
+  licenses = ["Grassroots", "UEFA C", "UEFA B", "UEFA A", "UEFA Pro"];
 let page = 0,
   s = JSON.parse(localStorage.getItem("academia.v1") || "null"),
   draft = null;
@@ -115,9 +107,8 @@ const rating = () =>
       .slice(0, 7)
       .reduce((a, b) => a + b, 0) / 7,
   );
-const opp = () => teams[s.week % 6],
-  oppPower = () => 40 + (s.week % 6) * 3 + Math.min(32, (s.season - 1) * 3);
 function show(i = page) {
+  initSeason();
   page = i;
   save();
   modal.close();
@@ -132,7 +123,11 @@ function show(i = page) {
     " of 12</small><h1>" +
     esc(s.name) +
     " <span class=green>U16</span></h1></div>" +
-    btn("Play week &nbsp; →", "play()", "primary") +
+    btn(
+      currentCard() ? "Make a decision &nbsp; →" : "Play week &nbsp; →",
+      "play()",
+      "primary",
+    ) +
     "</div>" +
     [home, squad, build, career, historyView][i]() +
     "<div class=notes>ACADEMIA &nbsp; / &nbsp; Football Dynasty · First playable edition<br>Simulated players and fixtures · Saved on this device</div>";
@@ -171,7 +166,23 @@ function stats() {
 function home() {
   return (
     hero() +
+    (currentCard()
+      ? '<section class="box decision row"><div><small class=label>Manager decision</small><h3>' +
+        esc(options()[0]) +
+        "</h3><small>" +
+        esc(options()[1]) +
+        "</small></div>" +
+        btn("Review options", "decision()", "mini") +
+        "</section>"
+      : "") +
     stats() +
+    "<div class=actions>" +
+    btn("Fixtures", "drawList()", "mini") +
+    (currentCard()
+      ? ""
+      : btn("Sim to next decision", "fastForward()", "mini")) +
+    "</div>" +
+    targetText() +
     '<section class=grid><div class=box><div class=row><small class=label>Next fixture</small><span class=pill>Youth Cup</span></div><h2 style="margin-top:15px">' +
     esc(s.name) +
     " vs " +
@@ -180,7 +191,12 @@ function home() {
     oppPower() +
     " · " +
     s.tactic +
-    " · Seven-a-side</p>" +
+    " · " +
+    styles[fixtureNow().style][0] +
+    "</p><p>" +
+    styles[fixtureNow().style][2] +
+    "</p>" +
+    buffs() +
     btn("Match tactics", "tactics()", "mini") +
     '</div><div class=box><small class=label>Development</small><h2 style="margin-top:15px">' +
     s.squad[s.focus].name +
@@ -380,8 +396,20 @@ function tactics() {
         .join(""),
   );
 }
-function play() {
-  let diff = (rating() - oppPower()) / 105,
+function play(quick = false) {
+  if (currentCard()) return decision();
+  let matchBonus = s.tactic === styles[fixtureNow().style][1] ? 5 : 0;
+  let diff = Math.max(
+      -0.19,
+      Math.min(
+        0.19,
+        (rating() +
+          matchBonus +
+          s.draw.boosts.reduce((n, v) => n + v.power, 0) -
+          oppPower()) /
+          105,
+      ),
+    ),
     tempo = { Attack: 0.12, Balanced: 0, Defend: -0.08 }[s.tactic],
     a = 0,
     b = 0;
@@ -391,8 +419,17 @@ function play() {
   }
   let pts = a > b ? 3 : a === b ? 1 : 0,
     earn = 115 + s.level * 45 + pts * 45,
-    xp = 36 + s.level * 12 + s.license * 8 + (s.coach === null ? 0 : 15);
+    xp =
+      36 +
+      s.draw.boosts.reduce((n, v) => n + v.xp, 0) +
+      s.level * 12 +
+      s.license * 8 +
+      (s.coach === null ? 0 : 15);
   let fixture = { team: opp(), season: s.season, week: s.week + 1, a, b };
+  earn += settle(fixture, pts);
+  fixture.tactic = s.tactic;
+  fixture.style = styles[fixtureNow().style][0];
+  if (matchBonus) fixture.notes.push("Tactical advantage +5");
   s.history.unshift(fixture);
   s.points += pts;
   s.cash += earn;
@@ -409,7 +446,16 @@ function play() {
     let won = s.points >= 24,
       bonus = won ? 1200 : 400,
       grads = [];
-    s.seasons.unshift({ number: s.season, points: s.points, won });
+    const [objective, need] = targets[s.draw.goal],
+      achieved = targetProgress() >= need;
+    if (achieved) bonus += 750;
+    s.seasons.unshift({
+      number: s.season,
+      points: s.points,
+      won,
+      objective,
+      achieved,
+    });
     s.squad = s.squad.filter((p) => {
       p.age++;
       if (p.age < 18) return true;
@@ -424,7 +470,10 @@ function play() {
       (won ? "Youth Cup champions!" : "Season complete") +
       "</h2><p>" +
       s.points +
-      " points · Season payout " +
+      " points · " +
+      objective +
+      (achieved ? " achieved (+€750)" : " missed") +
+      " · Total season payout " +
       money(bonus) +
       "<br>Graduates: " +
       (grads.join(", ") || "None") +
@@ -435,7 +484,10 @@ function play() {
     s.season++;
     s.focus = 0;
     s.scout = null;
+    initSeason();
   }
+  fixture.recap = recap;
+  if (quick) return;
   show();
   box(
     "Full time",
@@ -453,7 +505,9 @@ function play() {
       money(earn) +
       "<p>Training complete · +" +
       xp +
-      " XP per player</p></div>" +
+      " XP per player</p><small>" +
+      fixture.notes.join(" · ") +
+      "</small></div>" +
       recap +
       btn("Continue", "modal.close()", "primary wide"),
   );
@@ -470,6 +524,9 @@ function historyView() {
           v.points +
           " points " +
           (v.won ? "🏆" : "") +
+          (v.objective
+            ? " · " + v.objective + (v.achieved ? " ✓" : " ✕")
+            : "") +
           "</p>",
       )
       .join("") +
@@ -482,6 +539,8 @@ function historyView() {
           h.season +
           " · Week " +
           h.week +
+          "</small><small>" +
+          esc([h.choice, ...(h.notes || [])].filter(Boolean).join(" · ")) +
           "</small></div><b class=score>" +
           h.a +
           " – " +

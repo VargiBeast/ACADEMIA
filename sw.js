@@ -1,4 +1,4 @@
-const cache = "academia-v1";
+const cache = "academia-v2";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -10,6 +10,7 @@ self.oninstall = (e) =>
           "game.css",
           "campus.js",
           "game.js",
+          "season.js",
           "icon.png",
           "manrope.woff2",
           "game.webmanifest",

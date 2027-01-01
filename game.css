@@ -393,3 +393,48 @@ progress {
     padding: 17px;
   }
 }
+.option {
+  text-align: left;
+  line-height: 1.4;
+  padding: 16px;
+}
+.option small {
+  margin-top: 5px;
+  font-weight: 500;
+}
+.option:hover {
+  outline: 1px solid var(--lime);
+}
+.decision,
+.goal {
+  margin: 16px 0;
+}
+.decision {
+  background: linear-gradient(115deg, #2e4125, #172a1c);
+  border-color: #c0f67452;
+}
+.decision h3 {
+  margin: 6px 0;
+}
+.decision button {
+  color: var(--lime);
+}
+.perk {
+  font-size: 13px;
+  padding: 9px 0;
+  color: var(--lime);
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.actions button {
+  flex: auto;
+}
+.goal progress {
+  margin: 12px 0 5px;
+}
+dialog .entry {
+  margin-top: 12px;
+}
