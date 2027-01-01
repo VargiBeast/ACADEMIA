@@ -271,6 +271,9 @@ export function createBuildingMesh(THREE, building, ctx) {
       break;
     case "indoorArena":
       group.add(modernBlock(THREE, 46, 30, 13, look.wall || "#d5dde2", textures.glass(), look));
+      const sign = box(THREE, 10, 1.4, 0.2, mat(THREE, look.accent || "#c1f870"), 8.4);
+      sign.position.z = 15.2;
+      group.add(sign);
       break;
     case "offices":
       group.add(modernBlock(THREE, 18, 12, building.id === "headquarters" ? 22 : 10, look.wall || "#e4e0d6", textures.glass(), look));

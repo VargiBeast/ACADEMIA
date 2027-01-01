@@ -198,6 +198,10 @@ document.querySelector("#construction").addEventListener("change", (e) => {
   world.setConstructionMode(e.target.value);
   if (e.target.value === "assisted") {
     world.setState(createMockSnapshot({ academy: { stage: Number(stageInput.value), layout: "assisted-west" } }));
+    log("Assisted layout: clubhouse moved to the west terrace");
+  } else if (e.target.value === "automatic") {
+    world.setState(snapshotFor(stageInput.value));
+    log("Automatic layout restored");
   }
 });
 document.querySelector("#startPlace").addEventListener("click", () => {
