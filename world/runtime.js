@@ -551,6 +551,7 @@ export async function createRuntime(THREE, container, options = {}) {
       grid.visible = true;
       beginPlace(placement, type);
       refreshGhost();
+      controls.focus({ x: placement.x, z: placement.z });
     },
     beginMoveSelected() {
       const building = snapshot.buildings.find((b) => b.id === construction.selectedId);
@@ -559,6 +560,7 @@ export async function createRuntime(THREE, container, options = {}) {
       grid.visible = true;
       beginMove(placement, building);
       refreshGhost();
+      controls.focus({ x: placement.x, z: placement.z });
       return true;
     },
     rotatePlacement(delta = 90) {
