@@ -247,6 +247,8 @@ document.querySelector("#playMatch").addEventListener("click", async () => {
   world.setCameraMode("cinematic");
   showRoutine();
   world.playReplay?.(played.replay);
+  const placeStatus = document.querySelector("#placeStatus");
+  if (placeStatus) placeStatus.textContent = "Custom mode: select a building, then Move, Rotate or Remove. R rotates, Esc cancels.";
   document.querySelector("#scoreline").textContent =
     `${played.replay.homeName} ${played.replay.score.home}–${played.replay.score.away} ${played.replay.awayName} · ${played.source}`;
   played.replay.frames.slice(0, 8).forEach((frame) => log(frame.label));
