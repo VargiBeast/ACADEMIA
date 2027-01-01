@@ -590,8 +590,10 @@ export async function createRuntime(THREE, container, options = {}) {
       replayProgress = 0;
       replayPaused = false;
       replayPlaying = Boolean(nextReplay?.frames?.length);
-      if (replayPlaying) ensureReplayCast();
-      else clearReplayCast();
+      if (replayPlaying) {
+        ensureReplayCast();
+        controls.state.radius = Math.min(controls.state.radius, 54);
+      } else clearReplayCast();
       return replay;
     },
     pauseReplay() {
