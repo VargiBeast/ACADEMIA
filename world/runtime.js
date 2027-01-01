@@ -422,6 +422,13 @@ export async function createRuntime(THREE, container, options = {}) {
       if (replayActors.length) clearReplayCast();
       placeDrill(actors, ball, reducedMotion ? 0 : t, { x: 0, z: 0 }, hour, weatherName);
     }
+    if (!replayPlaying) {
+      actors.forEach((actor, i) => {
+        if (actor.player.role !== "STAFF" || reducedMotion) return;
+        actor.group.position.x = 48 + (i % 5) * 2.2 + Math.sin(t * 0.4 + i) * 1.4;
+        actor.group.position.z = 22 + Math.cos(t * 0.35 + i) * 1.1;
+      });
+    }
     actors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
     replayActors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
     renderer.render(scene, camera);
