@@ -65,6 +65,11 @@ const world = await createWorld(viewport, {
   onPlacementRequest(building) {
     log(`Placement request: ${building.id}`);
   },
+  onReplayFrame(frame, replay) {
+    const hud = document.querySelector("#hud");
+    hud.hidden = false;
+    hud.textContent = `${replay.homeName} ${replay.score.home}–${replay.score.away} ${replay.awayName} · ${frame.label}`;
+  },
 });
 
 ["orbit", "aerial", "ground", "firstPerson", "thirdPerson", "cinematic"].forEach((mode) => {

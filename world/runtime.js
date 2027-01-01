@@ -317,6 +317,7 @@ export async function createRuntime(THREE, container, options = {}) {
       replayProgress = Math.min(1, replayProgress + dt / Math.max(8, replay.durationMinutes * 0.18));
       const frame = sampleReplay(replay, replayProgress);
       if (frame) {
+        options.onReplayFrame?.(frame, replay);
         ball.position.set(frame.x, 0.35, frame.z);
         const actor = actors.find((a) => a.player.id === frame.playerId) || actors.find((a) => a.player.role !== "STAFF");
         if (actor) {
