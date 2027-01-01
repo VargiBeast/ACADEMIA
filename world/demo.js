@@ -69,7 +69,8 @@ const world = await createWorld(viewport, {
     const hud = document.querySelector("#hud");
     if (!hud) return;
     hud.hidden = false;
-    hud.textContent = `${replay.homeName} ${replay.score.home}–${replay.score.away} ${replay.awayName} · ${frame.label}`;
+    const score = frame.score || replay.score;
+    hud.textContent = `${replay.homeName} ${score.home}–${score.away} ${replay.awayName} · ${frame.label}`;
   },
 });
 
@@ -119,11 +120,17 @@ document.querySelector("#startPlace").addEventListener("click", () => {
   world.beginPlacement?.(placeType.value);
   log(`Placing ${placeType.value}. Click the campus to confirm.`);
 });
+document.querySelector("#moveBuild").addEventListener("click", () => {
+  const started = world.beginMoveSelected?.();
+  const status = document.querySelector("#placeStatus");
+  if (status) status.textContent = started ? "Moving the selected building. Click the campus to confirm." : "Select a building first.";
+  log(started ? "Move started" : "Select a building first");
+});
 document.querySelector("#rotatePlace").addEventListener("click", () => world.rotatePlacement?.(90));
 document.querySelector("#cancelPlace").addEventListener("click", () => world.cancelPlacement?.());
 document.querySelector("#removeBuild").addEventListener("click", () => {
   const result = world.removeSelected?.();
-  log(result?.ok ? "Building removed" : "Select a building first");
+  log(result?.ok ? "Building removed" : result?.reasons?.includes("protected") ? "The pitch and stadium stay in place" : "Select a building first");
 });
 document.querySelector("#undoBuild").addEventListener("click", () => world.undoConstruction?.());
 document.querySelector("#redoBuild").addEventListener("click", () => world.redoConstruction?.());

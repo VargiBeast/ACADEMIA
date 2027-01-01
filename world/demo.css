@@ -31,6 +31,7 @@ button { cursor: pointer; font-weight: 700; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .row button { width: auto; flex: 1; }
 #events { padding-left: 18px; color: #a6b9b0; font-size: 13px; }
+#placeStatus { color: #a6b9b0; font-size: 13px; }
 @media (max-width: 840px) {
   main { grid-template-columns: 1fr; grid-template-rows: 58vh auto; height: auto; }
   aside { border-left: 0; border-top: 1px solid #c4fbd01c; }

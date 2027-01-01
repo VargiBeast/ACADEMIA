@@ -110,6 +110,8 @@ export async function createRuntime(THREE, container, options = {}) {
   campus.name = "campus";
   scene.add(campus);
   const actors = [];
+  const replayActors = [];
+  let actorLod = "high";
   const ball = createBall(THREE);
   scene.add(ball);
   let crowd = createCrowd(THREE, 0, false);
@@ -138,6 +140,31 @@ export async function createRuntime(THREE, container, options = {}) {
     }
     actors.forEach((actor) => scene.remove(actor.group));
     actors.splice(0, actors.length);
+    replayActors.forEach((actor) => scene.remove(actor.group));
+    replayActors.splice(0, replayActors.length);
+  }
+
+  function clearReplayCast() {
+    replayActors.forEach((actor) => scene.remove(actor.group));
+    replayActors.splice(0, replayActors.length);
+  }
+
+  function ensureReplayCast() {
+    if (replayActors.length) return;
+    for (let i = 0; i < 7; i++) {
+      const actor = createFootballer(
+        THREE,
+        {
+          id: `away-${i + 1}`,
+          name: `Opponent ${i + 1}`,
+          role: i === 0 ? "GK" : "ST",
+          kit: { shirt: "#c44536", shorts: "#1b1f24", socks: "#f4f7f2" },
+        },
+        actorLod,
+      );
+      replayActors.push(actor);
+      scene.add(actor.group);
+    }
   }
 
   function rebuild() {
@@ -162,6 +189,7 @@ export async function createRuntime(THREE, container, options = {}) {
       campus.add(createPath(THREE, path.points, textures));
     }
     const lod = qualityInfo.resolved === "low" ? "low" : "high";
+    actorLod = lod;
     snapshot.players.slice(0, Math.max(4, stage.activity)).forEach((player) => {
       const actor = createFootballer(THREE, player, lod);
       actors.push(actor);
@@ -174,7 +202,7 @@ export async function createRuntime(THREE, container, options = {}) {
     scene.remove(crowd.group);
     scene.remove(vehicles.group);
     crowd.dispose?.();
-    crowd = createCrowd(THREE, stage.id >= 14 ? Math.min(80, 16 + stage.activity) : stage.id >= 7 ? 12 : 0, night);
+    crowd = createCrowd(THREE, stage.id >= 14 ? Math.min(140, 28 + stage.activity * 2) : stage.id >= 7 ? 24 : 0, night);
     vehicles = createVehicles(THREE, stage.id);
     scene.remove(visitors.group);
     visitors = createVisitors(THREE, stage.id);
@@ -325,15 +353,26 @@ export async function createRuntime(THREE, container, options = {}) {
           options.onError?.(error);
         }
         ball.position.set(frame.x, 0.35, frame.z);
+        ensureReplayCast();
         const actor = actors.find((a) => a.player.id === frame.playerId) || actors.find((a) => a.player.role !== "STAFF");
         if (actor) {
           actor.group.position.x = frame.x * 0.72;
           actor.group.position.z = frame.z * 0.72;
           actor.activity = frame.type === "goal" || frame.type === "penalty_goal" ? "shoot" : "pass";
         }
+        replayActors.forEach((away, i) => {
+          const spread = (i - 3) * 2.4;
+          away.group.position.x = frame.team === "away" ? frame.x * 0.62 : -frame.x * 0.35 + 8;
+          away.group.position.z = frame.z * 0.55 + spread;
+          away.activity = frame.team === "away" && (frame.type === "goal" || frame.type === "penalty_goal") ? "shoot" : "pass";
+        });
       }
-      if (replayProgress >= 1) replayPlaying = false;
+      if (replayProgress >= 1) {
+        replayPlaying = false;
+        clearReplayCast();
+      }
     } else {
+      if (replayActors.length) clearReplayCast();
       placeDrill(actors, ball, reducedMotion ? 0 : t, { x: 0, z: 0 }, hour);
     }
     actors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
@@ -458,6 +497,15 @@ export async function createRuntime(THREE, container, options = {}) {
       beginPlace(placement, type);
       refreshGhost();
     },
+    beginMoveSelected() {
+      const building = snapshot.buildings.find((b) => b.id === construction.selectedId);
+      if (!building) return false;
+      construction.mode = "custom";
+      grid.visible = true;
+      beginMove(placement, building);
+      refreshGhost();
+      return true;
+    },
     rotatePlacement(delta = 90) {
       if (placement.active) {
         rotateGhost(placement, delta);
@@ -492,6 +540,8 @@ export async function createRuntime(THREE, container, options = {}) {
       replay = nextReplay;
       replayProgress = 0;
       replayPlaying = Boolean(nextReplay?.frames?.length);
+      if (replayPlaying) ensureReplayCast();
+      else clearReplayCast();
       return replay;
     },
     getReplay() {

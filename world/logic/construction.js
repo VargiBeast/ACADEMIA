@@ -58,9 +58,22 @@ export function rotateBuilding(state, id, delta = 90, stage) {
   );
 }
 
+const PROTECTED_IDS = new Set(["pitch-main", "stadium-main", "fence-main"]);
+
+export function isProtectedBuilding(building) {
+  if (!building) return false;
+  return (
+    PROTECTED_IDS.has(building.id) ||
+    building.type === "fence" ||
+    building.type === "stadium" ||
+    String(building.type || "").startsWith("pitch")
+  );
+}
+
 export function removeBuilding(state, id) {
   const index = state.buildings.findIndex((b) => b.id === id);
   if (index < 0) return { ok: false, reasons: ["missing"] };
+  if (isProtectedBuilding(state.buildings[index])) return { ok: false, reasons: ["protected"] };
   pushUndo(state);
   const [removed] = state.buildings.splice(index, 1);
   return { ok: true, removed };

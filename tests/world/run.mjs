@@ -7,6 +7,7 @@ import {
   commitPlacement,
   undo,
   rotateBuilding,
+  removeBuilding,
   autoPaths,
 } from "../../world/logic/construction.js";
 import { normalizeSnapshot, mapLegacyGameState, inspectBuilding } from "../../world/logic/snapshot.js";
@@ -226,6 +227,26 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
   const mid = pitchFromShot(50, 50, "home");
   assert.ok(Math.abs(mid.x) < 0.01);
   assert.equal(sampleReplay(replay, 1).type, "goal");
+  assert.equal(sampleReplay(replay, 1).score.home, 1);
+  const later = buildReplay({
+    durationMinutes: 70,
+    events: [
+      { minute: 10, type: "save", team: "home", x: 20, y: 50 },
+      { minute: 22, type: "goal", team: "away", playerName: "Bo", x: 18, y: 44 },
+    ],
+  });
+  assert.equal(later.frames[0].score.home, 0);
+  assert.equal(later.frames[1].score.away, 1);
+});
+
+test("core pitch and stadium buildings cannot be removed", () => {
+  const early = createConstructionState(layoutForStage(14));
+  assert.equal(removeBuilding(early, "pitch-main").ok, false);
+  const late = createConstructionState(layoutForStage(18));
+  assert.equal(removeBuilding(late, "stadium-main").reasons[0], "protected");
+  const shop = commitPlacement(early, { id: "custom-shop", type: "shop", x: -80, z: -80, rotation: 0 }, 14);
+  assert.equal(shop.ok, true);
+  assert.equal(removeBuilding(early, "custom-shop").ok, true);
 });
 
 test("GROK 2 theme labels normalize to world theme keys", () => {
