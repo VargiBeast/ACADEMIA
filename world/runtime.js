@@ -157,14 +157,16 @@ export async function createRuntime(THREE, container, options = {}) {
   function ensureReplayCast() {
     if (replayActors.length) return;
     const count = Math.min(11, Math.max(5, Number(replay?.teamSize) || 7));
+    const named = Array.isArray(replay?.awayPlayers) ? replay.awayPlayers : [];
     for (let i = 0; i < count; i++) {
+      const listed = named[i];
       const actor = createFootballer(
         THREE,
         {
-          id: `away-${i + 1}`,
-          name: `Opponent ${i + 1}`,
-          role: i === 0 ? "GK" : "ST",
-          kit: { shirt: "#c44536", shorts: "#1b1f24", socks: "#f4f7f2" },
+          id: listed?.id || `away-${i + 1}`,
+          name: listed?.name || `Opponent ${i + 1}`,
+          role: listed?.role || (i === 0 ? "GK" : "ST"),
+          kit: { shirt: i === 0 || listed?.role === "GK" ? "#f0c14a" : "#c44536", shorts: "#1b1f24", socks: "#f4f7f2" },
         },
         actorLod,
       );

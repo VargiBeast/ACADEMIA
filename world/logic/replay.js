@@ -48,6 +48,9 @@ export function buildReplay(matchResult = {}) {
     awayName: matchResult.awayTeam?.name || "Opponent",
     durationMinutes: duration,
     teamSize: Number(matchResult.teamSize) || 7,
+    awayPlayers: (Array.isArray(matchResult.ratings) ? matchResult.ratings : [])
+      .filter((row) => row.team === "away")
+      .map((row) => ({ id: row.playerId, name: row.name, role: row.position || "MF" })),
     frames,
     goalCount: frames.filter((f) => f.type === "goal" || f.type === "penalty_goal").length,
   };

@@ -313,6 +313,8 @@ test("later academy stages simulate an 11-a-side match", () => {
   assert.equal(seniorMatch.source, "simulation");
   assert.equal(seniorMatch.result.teamSize, 11);
   assert.equal(seniorMatch.replay.teamSize, 11);
+  assert.ok(seniorMatch.replay.awayPlayers.length >= 11);
+  assert.ok(seniorMatch.replay.awayPlayers[0].name);
 });
 
 const failed = results.filter((r) => !r.ok);
