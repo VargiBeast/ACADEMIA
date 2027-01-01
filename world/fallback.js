@@ -18,6 +18,7 @@ export function createFallbackWorld(container, options = {}) {
         <h2>${stage.id}. ${stage.name}</h2>
         <p>${stage.summary}</p>
         <p>${snapshot.buildings.length} buildings · ${snapshot.players.length} players</p>
+        <p>${snapshot.academy.theme} · ${snapshot.academy.location} · ${snapshot.settings.weather || "clear"}</p>
       </div>`;
     root.setAttribute("aria-label", `${snapshot.academy.name} stage ${stage.id}: ${stage.name}`);
   }
