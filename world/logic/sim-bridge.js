@@ -54,8 +54,9 @@ export async function createLiveAcademy(options = {}) {
 
 export async function simulateAcademyMatch(live, matchOptions = {}) {
   if (live?.api?.simulateMatch && live.state) {
+    const stage = Number(live.state?.academy?.stage || live.snapshot?.academy?.stage || 7);
     const result = live.api.simulateMatch(live.state, {
-      teamSize: matchOptions.teamSize ?? 7,
+      teamSize: matchOptions.teamSize ?? (stage >= 12 ? 11 : 7),
       detailed: true,
       seed: matchOptions.seed ?? live.state.seed,
       ...matchOptions,

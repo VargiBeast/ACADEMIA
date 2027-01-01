@@ -126,6 +126,31 @@ document.querySelector("#hour").addEventListener("input", (e) => {
 });
 document.querySelector("#weather").addEventListener("change", (e) => world.setWeather(e.target.value));
 document.querySelector("#quality").addEventListener("change", (e) => world.setQuality(e.target.value));
+document.querySelector("#lowPower").addEventListener("change", (e) => {
+  world.setQuality(e.target.checked ? "low" : document.querySelector("#quality").value);
+  log(e.target.checked ? "Low-power rendering" : "Quality restored");
+});
+
+function drawMinimap() {
+  const canvas = document.querySelector("#minimap");
+  const snap = world.getSnapshot?.();
+  if (!canvas || !snap) return;
+  const ctx = canvas.getContext("2d");
+  const radius = snap.stageInfo?.landRadius || 120;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#18382c";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#2f8a34";
+  ctx.fillRect(48, 52, 44, 28);
+  for (const building of snap.buildings || []) {
+    const x = 70 + (building.x / radius) * 60;
+    const y = 70 + (building.z / radius) * 60;
+    ctx.fillStyle = String(building.type).startsWith("pitch") || building.type === "stadium" ? "#c1f870" : "#d9dde0";
+    ctx.fillRect(x - 2, y - 2, 4, 4);
+  }
+}
+setInterval(drawMinimap, 500);
+drawMinimap();
 document.querySelector("#theme").addEventListener("change", (e) => world.setTheme(e.target.value));
 document.querySelector("#location").addEventListener("change", async () => {
   const { resolveLook } = await import("./logic/themes.js");

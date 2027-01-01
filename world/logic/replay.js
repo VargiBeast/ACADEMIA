@@ -47,6 +47,7 @@ export function buildReplay(matchResult = {}) {
     homeName: matchResult.homeTeam?.name || "Academia",
     awayName: matchResult.awayTeam?.name || "Opponent",
     durationMinutes: duration,
+    teamSize: Number(matchResult.teamSize) || 7,
     frames,
     goalCount: frames.filter((f) => f.type === "goal" || f.type === "penalty_goal").length,
   };

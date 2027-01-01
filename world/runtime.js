@@ -155,7 +155,8 @@ export async function createRuntime(THREE, container, options = {}) {
 
   function ensureReplayCast() {
     if (replayActors.length) return;
-    for (let i = 0; i < 7; i++) {
+    const count = Math.min(11, Math.max(5, Number(replay?.teamSize) || 7));
+    for (let i = 0; i < count; i++) {
       const actor = createFootballer(
         THREE,
         {

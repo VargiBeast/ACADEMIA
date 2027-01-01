@@ -284,6 +284,15 @@ test("simulateMatch events become a playable 3D replay", () => {
   assert.ok(played.result.events.length >= 1);
   assert.equal(played.replay.frames.length, played.result.events.length);
   assert.ok(played.replay.score.home + played.replay.score.away >= 0);
+  assert.ok(played.replay.teamSize === 7 || played.replay.teamSize === 11);
+});
+
+const senior = await createLiveAcademy({ seed: 20260701, stage: 14 });
+const seniorMatch = await simulateAcademyMatch(senior, { seed: 77 });
+test("later academy stages simulate an 11-a-side match", () => {
+  assert.equal(seniorMatch.source, "simulation");
+  assert.equal(seniorMatch.result.teamSize, 11);
+  assert.equal(seniorMatch.replay.teamSize, 11);
 });
 
 const failed = results.filter((r) => !r.ok);
