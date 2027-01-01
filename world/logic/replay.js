@@ -15,9 +15,14 @@ export function pitchFromShot(x = 50, y = 50, team = "home") {
 export function buildReplay(matchResult = {}) {
   const events = Array.isArray(matchResult.events) ? matchResult.events : [];
   const duration = Math.max(1, Number(matchResult.durationMinutes) || 70);
+  const running = { home: 0, away: 0 };
   const frames = events
     .filter((event) => event && event.type)
     .map((event, index) => {
+      if (event.type === "goal" || event.type === "penalty_goal") {
+        if (event.team === "away") running.away += 1;
+        else running.home += 1;
+      }
       const point =
         event.x != null || event.y != null
           ? pitchFromShot(event.x, event.y, event.team)
@@ -32,6 +37,7 @@ export function buildReplay(matchResult = {}) {
         playerName: event.playerName || "",
         x: point.x,
         z: point.z,
+        score: { home: running.home, away: running.away },
         label: describeEvent(event),
       };
     });

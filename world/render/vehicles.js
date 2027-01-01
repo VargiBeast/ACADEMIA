@@ -13,7 +13,25 @@ export function createVehicles(THREE, stage) {
     body.position.y = 1.3;
     body.castShadow = true;
     bus.add(body);
+    const cabin = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 1.1, 2.05),
+      new THREE.MeshStandardMaterial({ color: "#8ec4d6", roughness: 0.2, metalness: 0.3 }),
+    );
+    cabin.position.set(2.2, 1.7, 0);
+    bus.add(cabin);
     return bus;
+  }
+
+  function makeCar(color) {
+    const car = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 0.9, 1.6),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.4 }),
+    );
+    body.position.y = 0.7;
+    body.castShadow = true;
+    car.add(body);
+    return car;
   }
 
   const teamBus = makeBus("#c1f870");
@@ -23,6 +41,20 @@ export function createVehicles(THREE, stage) {
     { mesh: teamBus, radius: 52, speed: 0.18, phase: 0 },
     { mesh: visitor, radius: 58, speed: 0.12, phase: 2.1 },
   );
+  if (stage >= 14) {
+    const coach = makeBus("#6aa7d8");
+    group.add(coach);
+    vehicles.push({ mesh: coach, radius: 64, speed: 0.1, phase: 4.2 });
+  }
+  if (stage >= 12) {
+    const colors = ["#c44536", "#f0c14a", "#d9dde0", "#2c3538"];
+    colors.forEach((color, i) => {
+      const car = makeCar(color);
+      car.position.set(70 + (i % 2) * 4.2, 0, 12 + Math.floor(i / 2) * 3.4);
+      car.rotation.y = Math.PI / 2;
+      group.add(car);
+    });
+  }
   return {
     group,
     vehicles,

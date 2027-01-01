@@ -92,9 +92,10 @@ function pitchMesh(THREE, building, textures, pitchKind) {
   return group;
 }
 
-function timberHall(THREE, w, d, h, wall, roofColor, textures) {
+function timberHall(THREE, w, d, h, wall, roofColor, textures, look = {}) {
   const group = new THREE.Group();
-  group.add(box(THREE, w, h, d, mat(THREE, wall, { map: textures.wood() })));
+  const wood = look.theme === "scandinavian" || look.theme === "historic" || !look.theme;
+  group.add(box(THREE, w, h, d, mat(THREE, wall, wood ? { map: textures.wood() } : { roughness: 0.62 })));
   const r = roof(THREE, w, d, roofColor);
   r.position.y = h + 1.1;
   group.add(r);
@@ -102,18 +103,49 @@ function timberHall(THREE, w, d, h, wall, roofColor, textures) {
   const door = box(THREE, 1.4, 2.3, 0.12, mat(THREE, "#3b2718"), 1.15);
   door.position.z = d / 2 + 0.05;
   group.add(door);
+  applyThemeTrim(THREE, group, w, d, h, look);
   return group;
 }
 
-function modernBlock(THREE, w, d, h, wall, glassMap) {
+function modernBlock(THREE, w, d, h, wall, glassMap, look = {}) {
   const group = new THREE.Group();
   group.add(box(THREE, w, h, d, mat(THREE, wall, { roughness: 0.55 })));
   const glass = box(THREE, w * 0.86, h * 0.62, 0.12, mat(THREE, "#8ec4d6", { map: glassMap, transparent: true, opacity: 0.72, metalness: 0.4, roughness: 0.15 }), h * 0.52);
   glass.position.z = d / 2 + 0.04;
   group.add(glass);
-  const slab = box(THREE, w + 0.6, 0.28, d + 0.6, mat(THREE, "#d9dde0"), h + 0.1);
+  const slab = box(THREE, w + 0.6, 0.28, d + 0.6, mat(THREE, look.roof || "#d9dde0"), h + 0.1);
   group.add(slab);
+  applyThemeTrim(THREE, group, w, d, h, look);
   return group;
+}
+
+function applyThemeTrim(THREE, group, w, d, h, look = {}) {
+  const theme = look.theme;
+  const accent = look.accent || "#c1f870";
+  if (theme === "japanese") {
+    group.add(box(THREE, w + 1.2, 0.18, d + 1.2, mat(THREE, look.roof || "#3a3330"), h + 0.15));
+    const post = box(THREE, 0.18, h * 0.7, 0.18, mat(THREE, accent), h * 0.35);
+    post.position.set(-w / 2 + 0.4, 0, d / 2 + 0.2);
+    group.add(post);
+  } else if (theme === "mediterranean" || theme === "brazilian") {
+    group.add(box(THREE, w + 0.4, 0.28, d + 0.4, mat(THREE, look.roof || "#c4653a"), h + 0.2));
+  } else if (theme === "middleEasternLuxury") {
+    group.add(box(THREE, w + 0.5, 0.22, d + 0.5, mat(THREE, accent, { metalness: 0.45, roughness: 0.35 }), h + 0.18));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(Math.min(w, d) * 0.18, 12, 8), mat(THREE, accent, { metalness: 0.35 }));
+    dome.position.y = h + 1.4;
+    group.add(dome);
+  } else if (theme === "manhattan" || theme === "futuristic") {
+    const mast = box(THREE, 0.16, 3.2, 0.16, mat(THREE, accent, { metalness: 0.5 }), h + 1.8);
+    group.add(mast);
+  } else if (theme === "historic") {
+    group.add(box(THREE, w + 0.3, 0.45, d + 0.3, mat(THREE, "#8a6a4a"), 0.22));
+  } else if (theme === "billionaire") {
+    group.add(box(THREE, w + 0.4, 0.16, d + 0.4, mat(THREE, accent, { metalness: 0.55, roughness: 0.28 }), h + 0.12));
+  } else if (theme === "europeanElite") {
+    const chimney = box(THREE, 0.7, 1.8, 0.7, mat(THREE, "#8d5a4a"), h + 1.4);
+    chimney.position.x = w * 0.28;
+    group.add(chimney);
+  }
 }
 
 function floodlight(THREE, night) {
@@ -196,10 +228,10 @@ export function createBuildingMesh(THREE, building, ctx) {
       group.add(pitchMesh(THREE, building, textures, pitchKind));
       break;
     case "changingRooms":
-      group.add(timberHall(THREE, 14, 8, 4.2, wall, roofColor, textures));
+      group.add(timberHall(THREE, 14, 8, 4.2, wall, roofColor, textures, look));
       break;
     case "clubhouse":
-      group.add(timberHall(THREE, 18, 12, 6.4, wall, roofColor, textures));
+      group.add(timberHall(THREE, 18, 12, 6.4, wall, roofColor, textures, look));
       if (look.theme === "japanese") {
         const torii = box(THREE, 4.2, 0.22, 0.22, mat(THREE, look.accent || "#d4544a"), 3.4);
         group.add(torii);
@@ -210,10 +242,10 @@ export function createBuildingMesh(THREE, building, ctx) {
       group.add(box(THREE, 8, 0.2, 4, mat(THREE, "#c2b089"), 0.2));
       break;
     case "indoorArena":
-      group.add(modernBlock(THREE, 46, 30, 13, "#d5dde2", textures.glass()));
+      group.add(modernBlock(THREE, 46, 30, 13, look.wall || "#d5dde2", textures.glass(), look));
       break;
     case "offices":
-      group.add(modernBlock(THREE, 18, 12, building.id === "headquarters" ? 22 : 10, "#e4e0d6", textures.glass()));
+      group.add(modernBlock(THREE, 18, 12, building.id === "headquarters" ? 22 : 10, look.wall || "#e4e0d6", textures.glass(), look));
       break;
     case "gym":
     case "medical":
@@ -228,14 +260,14 @@ export function createBuildingMesh(THREE, building, ctx) {
     case "museum":
       group.add(
         stage < 12
-          ? timberHall(THREE, footprint(building.type).w, footprint(building.type).d, footprint(building.type).h, wall, roofColor, textures)
-          : modernBlock(THREE, footprint(building.type).w, footprint(building.type).d, footprint(building.type).h, "#ddd8cc", textures.glass()),
+          ? timberHall(THREE, footprint(building.type).w, footprint(building.type).d, footprint(building.type).h, wall, roofColor, textures, look)
+          : modernBlock(THREE, footprint(building.type).w, footprint(building.type).d, footprint(building.type).h, look.wall || "#ddd8cc", textures.glass(), look),
       );
       break;
     case "accommodation":
     case "hotel":
     case "university":
-      group.add(modernBlock(THREE, footprint(building.type).w, footprint(building.type).d, footprint(building.type).h, "#e7e2d6", textures.glass()));
+      group.add(modernBlock(THREE, footprint(building.type).w, footprint(building.type).d, footprint(building.type).h, look.wall || "#e7e2d6", textures.glass(), look));
       break;
     case "floodlight":
       group.add(floodlight(THREE, night));

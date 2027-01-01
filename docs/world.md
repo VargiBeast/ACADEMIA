@@ -124,7 +124,7 @@ Browser checks should load `/world/demo.html`, switch stages, and exercise camer
 
 ## Known limits of the first milestone
 
-- Theme architecture changes walls, roofs and a few signature details; full landmark sets are still growing
-- Match replay follows shot coordinates rather than a full 22-player tracking feed
-- Custom placement is available in the demo; Codex still owns the in-game construction screens
+- Theme architecture changes walls, roofs, trim and a few signature details such as Japanese eaves or Gulf domes
+- Match replay follows shot coordinates and a small opponent cast rather than a full 22-player tracking feed
+- Custom placement in the demo supports place, move, rotate, cancel, remove, undo and redo; Codex still owns the in-game construction screens
 - Root campus tab integration remains for Codex
