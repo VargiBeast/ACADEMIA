@@ -100,7 +100,7 @@ export async function createRuntime(THREE, container, options = {}) {
   scene.add(halo);
   const ghost = new THREE.Mesh(
     new THREE.BoxGeometry(8, 4, 8),
-    new THREE.MeshStandardMaterial({ color: "#c1f870", transparent: true, opacity: 0.38 }),
+    new THREE.MeshStandardMaterial({ color: "#c1f870", transparent: true, opacity: 0.72, depthWrite: false }),
   );
   ghost.visible = false;
   scene.add(ghost);
@@ -550,6 +550,24 @@ export async function createRuntime(THREE, container, options = {}) {
       construction.mode = "custom";
       grid.visible = true;
       beginPlace(placement, type);
+      const spots = [
+        [20, 40],
+        [20, -40],
+        [-20, 40],
+        [-20, -40],
+        [48, 36],
+        [-48, 36],
+        [24, 48],
+      ];
+      for (const [x, z] of spots) {
+        updateGhost(placement, x, z);
+        const preview = previewPlacement(
+          construction,
+          candidateFromSession(placement),
+          snapshot.academy.stage,
+        );
+        if (preview.ok) break;
+      }
       refreshGhost();
       controls.focus({ x: placement.x, z: placement.z });
     },

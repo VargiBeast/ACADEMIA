@@ -21,8 +21,8 @@ export function createPlacementSession() {
     active: false,
     type: "shop",
     rotation: 0,
-    x: 18,
-    z: 44,
+    x: 20,
+    z: 40,
     selectedId: null,
     moving: false,
   };
