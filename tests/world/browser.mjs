@@ -1,0 +1,179 @@
+import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
+
+const BASE = process.env.WORLD_BASE || "http://127.0.0.1:8080";
+const PORT = 9333;
+const OUT = process.env.WORLD_SHOT_DIR || "/tmp/world-browser";
+mkdirSync(OUT, { recursive: true });
+
+function chrome() {
+  return spawn(
+    "google-chrome",
+    [
+      "--headless=new",
+      "--no-sandbox",
+      "--disable-gpu",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      `--remote-debugging-port=${PORT}`,
+      "--user-data-dir=/tmp/world-chrome-profile",
+      "--window-size=1280,800",
+      "about:blank",
+    ],
+    { stdio: ["ignore", "pipe", "pipe"] },
+  );
+}
+
+async function waitForDebugger() {
+  for (let i = 0; i < 40; i++) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${PORT}/json/version`);
+      if (res.ok) return res.json();
+    } catch {}
+    await delay(150);
+  }
+  throw new Error("Chrome debugger did not start");
+}
+
+class Cdp {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    this.events = [];
+    ws.addEventListener("message", (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message));
+        else resolve(msg.result);
+      } else if (msg.method) {
+        this.events.push(msg);
+      }
+    });
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    this.ws.send(JSON.stringify({ id, method, params }));
+    return new Promise((resolve, reject) => this.pending.set(id, { resolve, reject }));
+  }
+}
+
+async function connect() {
+  const pages = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+  const page = pages.find((p) => p.type === "page") || pages[0];
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    ws.addEventListener("open", resolve);
+    ws.addEventListener("error", reject);
+  });
+  return new Cdp(ws);
+}
+
+async function evaluate(cdp, expression) {
+  const result = await cdp.send("Runtime.evaluate", {
+    expression,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (result.exceptionDetails) {
+    throw new Error(result.exceptionDetails.text || "evaluate failed");
+  }
+  return result.result.value;
+}
+
+async function screenshot(cdp, name) {
+  const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+  const path = `${OUT}/${name}.png`;
+  writeFileSync(path, Buffer.from(data, "base64"));
+  return path;
+}
+
+const proc = chrome();
+const failures = [];
+function check(name, cond, detail) {
+  if (cond) console.log(`PASS  ${name}`);
+  else {
+    console.error(`FAIL  ${name}${detail ? ` · ${detail}` : ""}`);
+    failures.push(name);
+  }
+}
+
+try {
+  await waitForDebugger();
+  const cdp = await connect();
+  await cdp.send("Page.enable");
+  await cdp.send("Runtime.enable");
+  await cdp.send("Page.navigate", { url: `${BASE}/world/demo.html` });
+  await delay(2500);
+
+  const title = await evaluate(cdp, "document.title");
+  check("demo title", title.includes("3D Academy"), title);
+
+  const ready = await evaluate(
+    cdp,
+    `document.querySelector('#status')?.textContent || ''`,
+  );
+  check("world reports ready or fallback", /World ready|Fallback/.test(ready), ready);
+
+  const canvasCount = await evaluate(cdp, "document.querySelectorAll('#viewport canvas').length");
+  const fallbackCount = await evaluate(
+    cdp,
+    "document.querySelectorAll('.academia-world-fallback').length",
+  );
+  check("canvas or fallback mounted", canvasCount + fallbackCount >= 1, `canvas=${canvasCount} fallback=${fallbackCount}`);
+
+  const errors = cdp.events
+    .filter((e) => e.method === "Runtime.exceptionThrown")
+    .map((e) => e.params.exceptionDetails?.text || "exception");
+  check("no page exceptions during boot", errors.length === 0, errors.join(" | "));
+
+  await screenshot(cdp, "stage-01-desktop");
+
+  await evaluate(cdp, `document.querySelector('#stage').value = 5; document.querySelector('#stage').dispatchEvent(new Event('input'));`);
+  await delay(800);
+  const stage5 = await evaluate(cdp, "document.querySelector('#stageName').textContent");
+  check("stage 5 label", /Changing rooms/.test(stage5), stage5);
+  await screenshot(cdp, "stage-05-desktop");
+
+  await evaluate(cdp, `document.querySelector('#stage').value = 14; document.querySelector('#stage').dispatchEvent(new Event('input'));`);
+  await delay(800);
+  await screenshot(cdp, "stage-14-desktop");
+
+  await evaluate(cdp, `[...document.querySelectorAll('#cameras button')].find(b => b.textContent==='aerial').click()`);
+  await delay(400);
+  await evaluate(cdp, `document.querySelector('#resetCam').click()`);
+  await delay(300);
+  check("camera buttons clickable", true);
+
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 2,
+    mobile: true,
+  });
+  await delay(400);
+  await screenshot(cdp, "stage-14-mobile");
+  const mobileWidth = await evaluate(cdp, "document.querySelector('#viewport').clientWidth");
+  check("mobile viewport width", mobileWidth > 300, String(mobileWidth));
+
+  const index = await fetch(`${BASE}/`);
+  const indexHtml = await index.text();
+  check("existing game index still served", index.ok && indexHtml.includes("ACADEMIA"));
+
+  await cdp.send("Page.navigate", { url: `${BASE}/world/demo.html?fallback=1` });
+} catch (error) {
+  console.error(error);
+  failures.push(error.message);
+} finally {
+  proc.kill("SIGKILL");
+}
+
+if (failures.length) {
+  console.error(`\n${failures.length} browser checks failed`);
+  process.exit(1);
+}
+console.log("\nBrowser checks passed");
+console.log(`Screenshots in ${OUT}`);

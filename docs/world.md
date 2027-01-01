@@ -1,0 +1,124 @@
+# ACADEMIA world engine (GROK 1)
+
+The 3D academy lives in `/world/`, `/assets/world/`, `/tests/world/` and this document. It renders snapshots. It never writes central game state and never charges money.
+
+## Demo
+
+Open `/world/demo.html` from a static server or GitHub Pages:
+
+- Local: `python3 -m http.server` then visit `/world/demo.html`
+- Production path after merge: `https://vargibeast.github.io/ACADEMIA/world/demo.html`
+
+The demo uses a local simulation mock because GROK 2 data is optional.
+
+## Public API
+
+```js
+import { createWorld } from "./world/index.js";
+
+const world = await createWorld(container, {
+  snapshot,
+  quality: "auto",
+  reducedMotion: false,
+  lowPower: false,
+  onBuildingSelect(buildingId) {},
+  onPlayerSelect(playerId) {},
+  onPlacementRequest(buildingData) {},
+  onUpgradeRequest(upgradeId) {},
+  onReady(info) {},
+  onError(error) {},
+});
+```
+
+Returned methods:
+
+| Method | Purpose |
+| --- | --- |
+| `setState(snapshot)` | Rebuild from a serializable snapshot |
+| `setCameraMode(mode)` | `orbit`, `aerial`, `ground`, `firstPerson`, `thirdPerson`, `cinematic` |
+| `focusBuilding(buildingId)` | Smoothly inspect a building |
+| `previewUpgrade(upgradeData)` | Show the next visual stage without spending money |
+| `setConstructionMode(mode)` | `automatic`, `assisted`, `custom` |
+| `setTheme(theme)` | Architectural theme key |
+| `setWeather(weather)` | `clear`, `cloudy`, `rain`, `snow`, `wind` |
+| `setTimeOfDay(hour)` | 0–24 |
+| `setQuality(quality)` | `auto`, `low`, `medium`, `high` |
+| `pause()` / `resume()` | Stop or start the render loop |
+| `resize()` | Match the container |
+| `destroy()` | Dispose renderer, listeners and DOM |
+
+If WebGL is missing, `createWorld` returns a fallback object with the same methods.
+
+## Snapshot contract
+
+GROK 1 accepts either a v2 snapshot or the current ACADEMIA save (`level`, `layout`, `squad`, `name`).
+
+```js
+{
+  schemaVersion: 1,
+  seed: 34,
+  date: "2027-03-21",
+  season: 1,
+  academy: {
+    name: "Trondheim",
+    stage: 1, // 1..25
+    theme: "scandinavian",
+    location: "rural-trondheim",
+    layout: "automatic", // or assisted-west
+    constructionMode: "automatic"
+  },
+  buildings: [{ id, type, x, z, rotation, level }],
+  players: [{ id, name, role, kit: { shirt, shorts, socks } }],
+  staff: [{ id, name, role }],
+  settings: { quality, timeOfDay, weather }
+}
+```
+
+If `buildings` is empty, the world generates the default layout for `academy.stage`.
+
+Legacy mapping used until Codex migrates saves:
+
+| Current `level` | World stage |
+| --- | --- |
+| 0 Dirt pitch | 1 |
+| 1 Grass pitch | 3 |
+| 2 Training center | 7 |
+| 3 Elite campus | 15 |
+| 4 Football city | 23 |
+
+## GROK 2 mock
+
+`/world/mock/simulation-mock.js` supplies players and staff for the demo. Replace it with `/simulation/` snapshots when that module lands. The world only reads `players[].id/name/role/kit`.
+
+## Integration notes for Codex
+
+1. Keep `index.html` working if WebGL fails; the current SVG campus can remain as a fallback.
+2. Mount a full-size container and call `createWorld`.
+3. Forward `onBuildingSelect` to the existing management screens.
+4. Pass `setState` after every save change.
+5. Do not let the world call `pay()` or write `localStorage`.
+6. Service worker caching of `/world/` and `/assets/world/vendor/three/` is optional and owned by Codex.
+
+## Tests
+
+```bash
+node tests/world/run.mjs
+node test.mjs
+```
+
+Browser checks should load `/world/demo.html`, switch stages, and exercise camera buttons.
+
+## Performance
+
+- Adaptive pixel ratio and shadow maps
+- Instanced trees
+- Low-detail characters on the low preset
+- Reduced-motion disables camera cinema, vegetation sway and weather drift
+- `pause()` when the campus tab is hidden
+
+## Known limits of the first milestone
+
+- Themes and locations are keyed but only the Scandinavian / Trondheim look is fully art-directed
+- Custom construction is available through the API; the demo focuses on stage, camera and inspection
+- Character acting is drill-based rather than a full match replay
+- Root game integration is intentionally left for Codex unless a tiny demo link is added
