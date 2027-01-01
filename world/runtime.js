@@ -244,7 +244,9 @@ export async function createRuntime(THREE, container, options = {}) {
 
   function refreshGhost() {
     if (!placement.active) {
+      canvas.dataset.placing = "0";
       ghost.visible = false;
+      options.onPlacementPreview?.(null);
       return;
     }
     const preview = previewPlacement(
@@ -252,6 +254,7 @@ export async function createRuntime(THREE, container, options = {}) {
       candidateFromSession(placement, placement.moving ? placement.selectedId : null),
       snapshot.academy.stage,
     );
+    canvas.dataset.placing = "1";
     ghost.visible = true;
     ghost.position.set(placement.x, 2, placement.z);
     ghost.rotation.y = (placement.rotation * Math.PI) / 180;
@@ -364,7 +367,7 @@ export async function createRuntime(THREE, container, options = {}) {
     const t = clock.elapsedTime;
     controls.update(dt, reducedMotion);
     sky.update(dt, reducedMotion);
-    vegetation.update(dt);
+    vegetation.update(dt, weatherName === "wind");
     weather.update(dt, reducedMotion);
     crowd.update(dt, reducedMotion);
     vehicles.update(dt, reducedMotion);

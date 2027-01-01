@@ -70,11 +70,12 @@ export function createVegetation(THREE, count, landRadius, reducedMotion, look =
   return {
     group,
     trees,
-    update(dt) {
+    update(dt, windy = false) {
       if (reducedMotion) return;
       time += dt;
-      pines.rotation.y = Math.sin(time * 0.4) * 0.01;
-      birches.rotation.y = Math.cos(time * 0.35) * 0.012;
+      const sway = windy ? 0.045 : 0.012;
+      pines.rotation.y = Math.sin(time * (windy ? 1.4 : 0.4)) * sway;
+      birches.rotation.y = Math.cos(time * (windy ? 1.2 : 0.35)) * sway;
     },
     dispose() {
       trunkGeo.dispose();

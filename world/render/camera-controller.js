@@ -92,6 +92,7 @@ export function createCameraController(THREE, camera, dom, getBuildings) {
   }
 
   function onKey(e) {
+    if (dom.dataset.placing === "1") return;
     if (state.mode !== "firstPerson" && state.mode !== "thirdPerson" && state.mode !== "ground") return;
     const step = 1.4;
     const forward = new THREE.Vector3(Math.sin(state.theta), 0, Math.cos(state.theta));

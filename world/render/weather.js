@@ -21,18 +21,20 @@ export function createWeather(THREE, count) {
     points,
     setWeather(weather) {
       mode = weather || "clear";
-      points.visible = mode === "rain" || mode === "snow";
-      material.color.set(mode === "snow" ? "#f4f7fb" : "#9eb6c9");
-      material.size = mode === "snow" ? 0.28 : 0.12;
+      points.visible = mode === "rain" || mode === "snow" || mode === "wind";
+      material.color.set(mode === "snow" ? "#f4f7fb" : mode === "wind" ? "#d9e2c8" : "#9eb6c9");
+      material.size = mode === "snow" ? 0.28 : mode === "wind" ? 0.08 : 0.12;
     },
     update(dt, reducedMotion) {
       if (!points.visible || reducedMotion) return;
       const arr = geometry.attributes.position.array;
-      const fall = mode === "snow" ? 4 : 18;
+      const fall = mode === "snow" ? 4 : mode === "wind" ? 1.2 : 18;
       for (let i = 0; i < count; i++) {
         arr[i * 3 + 1] -= fall * dt;
         if (mode === "snow") arr[i * 3] += Math.sin(i + arr[i * 3 + 1]) * dt;
+        if (mode === "wind" || mode === "rain") arr[i * 3] += (mode === "wind" ? 14 : 3) * dt;
         if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 48;
+        if (arr[i * 3] > 90) arr[i * 3] = -90;
       }
       geometry.attributes.position.needsUpdate = true;
     },

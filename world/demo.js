@@ -75,7 +75,11 @@ const world = await createWorld(viewport, {
   },
   onPlacementPreview(preview) {
     const status = document.querySelector("#placeStatus");
-    if (!status || !preview) return;
+    if (!status) return;
+    if (!preview) {
+      status.textContent = "Custom mode: select a building, then Move, Rotate or Remove. R rotates, Esc cancels.";
+      return;
+    }
     status.textContent = preview.ok
       ? "Plot is free. Click to confirm, R to rotate, Esc to cancel."
       : `Blocked: ${preview.reasons.join(", ")}`;
