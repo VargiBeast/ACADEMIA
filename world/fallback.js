@@ -47,13 +47,23 @@ export function createFallbackWorld(container, options = {}) {
       container.innerHTML = "";
     },
     beginPlacement() {},
+    beginMoveSelected() {
+      return false;
+    },
     rotatePlacement() {},
     cancelPlacement() {},
-    removeSelected() {},
+    removeSelected() {
+      return { ok: false, reasons: ["fallback"] };
+    },
     undoConstruction() {},
     redoConstruction() {},
     playReplay() {},
-    setConstructionMode() {},
+    pauseReplay() {},
+    resumeReplay() {},
+    setReplaySpeed() {},
+    getCampusRoutine() {
+      return "match";
+    },
     getReplay() {
       return null;
     },

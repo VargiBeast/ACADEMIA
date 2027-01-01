@@ -1,9 +1,10 @@
-export function createVisitors(THREE, stage) {
+export function createVisitors(THREE, stage, hour = 16) {
   const group = new THREE.Group();
   group.name = "visitors";
   const people = [];
   if (stage < 5) return { group, update() {}, dispose() {} };
-  const count = Math.min(18, 4 + Math.floor(stage / 2));
+  const matchday = hour >= 15 && hour <= 21 && stage >= 14;
+  const count = Math.min(28, 4 + Math.floor(stage / 2) + (matchday ? 8 : 0));
   for (let i = 0; i < count; i++) {
     const person = new THREE.Group();
     const body = new THREE.Mesh(

@@ -177,6 +177,12 @@ document.querySelector("#playMatch").addEventListener("click", async () => {
     `${played.replay.homeName} ${played.replay.score.home}–${played.replay.score.away} ${played.replay.awayName} · ${played.source}`;
   played.replay.frames.slice(0, 8).forEach((frame) => log(frame.label));
 });
+document.querySelector("#pauseReplay").addEventListener("click", () => world.pauseReplay?.());
+document.querySelector("#resumeReplay").addEventListener("click", () => world.resumeReplay?.());
+document.querySelector("#fastReplay").addEventListener("click", () => {
+  const speed = world.setReplaySpeed?.(2) || 2;
+  log(`Replay speed ${speed}x`);
+});
 document.querySelector("#resetCam").addEventListener("click", () => world.resetCamera?.());
 document.querySelector("#cinematic").addEventListener("click", () => world.setCameraMode("cinematic"));
 document.querySelector("#upgrade").addEventListener("click", () => {

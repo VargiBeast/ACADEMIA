@@ -55,6 +55,8 @@ export async function createRuntime(THREE, container, options = {}) {
   let replay = null;
   let replayProgress = 0;
   let replayPlaying = false;
+  let replayPaused = false;
+  let replaySpeed = 1;
 
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none;";
@@ -208,7 +210,7 @@ export async function createRuntime(THREE, container, options = {}) {
     crowd = createCrowd(THREE, stage.id >= 14 ? Math.min(140, 28 + stage.activity * 2) : stage.id >= 7 ? 24 : 0, night);
     vehicles = createVehicles(THREE, stage.id);
     scene.remove(visitors.group);
-    visitors = createVisitors(THREE, stage.id);
+    visitors = createVisitors(THREE, stage.id, hour);
     scene.add(crowd.group, vehicles.group, visitors.group);
     snapshot.staff.slice(0, 5).forEach((member, i) => {
       const actor = createFootballer(
@@ -354,8 +356,8 @@ export async function createRuntime(THREE, container, options = {}) {
     crowd.update(dt, reducedMotion);
     vehicles.update(dt, reducedMotion);
     visitors.update(dt, reducedMotion);
-    if (replayPlaying && replay) {
-      replayProgress = Math.min(1, replayProgress + dt / Math.max(8, replay.durationMinutes * 0.18));
+    if (replayPlaying && replay && !replayPaused) {
+      replayProgress = Math.min(1, replayProgress + (dt * replaySpeed) / Math.max(8, replay.durationMinutes * 0.18));
       const frame = sampleReplay(replay, replayProgress);
       if (frame) {
         try {
@@ -558,10 +560,21 @@ export async function createRuntime(THREE, container, options = {}) {
     playReplay(nextReplay) {
       replay = nextReplay;
       replayProgress = 0;
+      replayPaused = false;
       replayPlaying = Boolean(nextReplay?.frames?.length);
       if (replayPlaying) ensureReplayCast();
       else clearReplayCast();
       return replay;
+    },
+    pauseReplay() {
+      replayPaused = true;
+    },
+    resumeReplay() {
+      replayPaused = false;
+    },
+    setReplaySpeed(speed) {
+      replaySpeed = Math.min(4, Math.max(0.25, Number(speed) || 1));
+      return replaySpeed;
     },
     getReplay() {
       return replay;
