@@ -86,8 +86,9 @@ export function animateFootballer(actor, t, reducedMotion) {
   actor.group.position.y = reducedMotion ? 0 : Math.abs(Math.sin(t * 6 + actor.phase)) * 0.04;
 }
 
-export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }, hour = 16) {
+export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }, hour = 16, weather = "clear") {
   const evening = hour >= 19 || hour < 7;
+  const shelter = weather === "rain" || weather === "snow";
   const session = hour < 11 ? "fitness" : hour < 16 ? "tactics" : "match";
   const n = actors.length;
   actors.forEach((actor, i) => {
@@ -102,9 +103,9 @@ export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }, hour =
     }
     const angle = (i / Math.max(1, n)) * Math.PI * 2 + t * (session === "fitness" ? 0.42 : 0.25);
     const radius = (session === "tactics" ? 7 : 10) + (i % 3) * 3;
-    if (evening) {
-      actor.group.position.x = 46 + (i % 4) * 1.6;
-      actor.group.position.z = 16 + Math.sin(t * 0.6 + i) * 2;
+    if (evening || shelter) {
+      actor.group.position.x = (shelter ? -48 : 46) + (i % 4) * 1.6;
+      actor.group.position.z = (shelter ? -10 : 16) + Math.sin(t * 0.6 + i) * 2;
       actor.activity = "pass";
       return;
     }

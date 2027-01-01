@@ -53,7 +53,11 @@ const world = await createWorld(viewport, {
     status.textContent = error.message;
     log(`Error: ${error.message}`);
   },
-  onBuildingSelect(id) {
+  onBuildingSelect(id, building) {
+    const inspect = document.querySelector("#inspect");
+    if (inspect && building) {
+      inspect.textContent = `${building.type} · ${building.id} · ${Math.round(building.x)}, ${Math.round(building.z)} · rot ${building.rotation || 0}°`;
+    }
     log(`Building selected: ${id}`);
   },
   onPlayerSelect(id) {

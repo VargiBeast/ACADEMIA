@@ -47,6 +47,10 @@ Returned methods:
 | `pause()` / `resume()` | Stop or start the render loop |
 | `resize()` | Match the container |
 | `destroy()` | Dispose renderer, listeners and DOM |
+| `beginPlacement(type)` / `beginMoveSelected()` | Start a custom place or move |
+| `rotatePlacement(delta)` / `cancelPlacement()` | Rotate or cancel the ghost |
+| `removeSelected()` / `undoConstruction()` / `redoConstruction()` | Edit the custom layout |
+| `playReplay(replay)` / `pauseReplay()` / `setReplaySpeed(n)` | Drive a GROK 2 match replay |
 
 If WebGL is missing, `createWorld` returns a fallback object with the same methods.
 

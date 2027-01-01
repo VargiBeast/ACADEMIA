@@ -261,23 +261,28 @@ export async function createRuntime(THREE, container, options = {}) {
     refreshGhost();
   }
 
+  function confirmPlacement() {
+    const candidate = candidateFromSession(placement, placement.moving ? placement.selectedId : `${placement.type}-${Date.now()}`);
+    const result = commitPlacement(construction, candidate, snapshot.academy.stage);
+    if (result.ok) {
+      snapshot.buildings = construction.buildings.map((b) => ({ ...b }));
+      cancelPlacement(placement);
+      ghost.visible = false;
+      rebuild();
+      options.onPlacementRequest?.(result.building);
+    } else {
+      refreshGhost();
+      options.onError?.(new Error(`Placement blocked: ${result.reasons.join(", ")}`));
+    }
+    return result;
+  }
+
   function pick(event) {
     if (controls.wasDrag()) return;
     pointerToGround(event);
     if (placement.active) {
       updateGhost(placement, groundHit.x, groundHit.z);
-      const candidate = candidateFromSession(placement, placement.moving ? placement.selectedId : `${placement.type}-${Date.now()}`);
-      const result = commitPlacement(construction, candidate, snapshot.academy.stage);
-      if (result.ok) {
-        snapshot.buildings = construction.buildings.map((b) => ({ ...b }));
-        cancelPlacement(placement);
-        ghost.visible = false;
-        rebuild();
-        options.onPlacementRequest?.(result.building);
-      } else {
-        refreshGhost();
-        options.onError?.(new Error(`Placement blocked: ${result.reasons.join(", ")}`));
-      }
+      confirmPlacement();
       return;
     }
     raycaster.setFromCamera(pointer, camera);
@@ -327,6 +332,9 @@ export async function createRuntime(THREE, container, options = {}) {
     if (event.key === "Escape") {
       cancelPlacement(placement);
       ghost.visible = false;
+    }
+    if (event.key === "Enter" && placement.active) {
+      confirmPlacement();
     }
     if (!placement.active) return;
     const step = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[event.key];
@@ -389,7 +397,7 @@ export async function createRuntime(THREE, container, options = {}) {
       }
     } else {
       if (replayActors.length) clearReplayCast();
-      placeDrill(actors, ball, reducedMotion ? 0 : t, { x: 0, z: 0 }, hour);
+      placeDrill(actors, ball, reducedMotion ? 0 : t, { x: 0, z: 0 }, hour, weatherName);
     }
     actors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
     replayActors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
