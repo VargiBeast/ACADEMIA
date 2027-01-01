@@ -95,3 +95,10 @@ Restores and validates a simulation state from a JSON string or plain object, ve
 - `improveScoutingKnowledge(player, delta, rng)`
 - `applyAutomationPreset(state, presetName)`
 - `setDepartmentAutomation(state, department, mode)`
+- `advanceKnockoutRound(competition, rng)` — advances knockout tournaments round-by-round to a champion
+- `simulatePenaltyCompetition(homeTeam, awayTeam, rng)` — standalone penalty shootout competition
+- `getPromotionRelegation(competition)` — returns promoted & relegated team IDs from league standings
+- `createTestimonialMatch(state, graduateId, rng)` — honors a former graduate with a testimonial match
+- `retrainPlayerPosition(player, newPosition)` — adds a secondary position for outfield players
+- `evaluatePlayerExchange(state, offer)` — evaluates player-plus-cash exchange offers
+- `executeBuybackClause(state, playerId)` — executes an active buyback clause on a graduate

@@ -24,7 +24,7 @@ The simulation engine is implemented as pure, zero-dependency JavaScript ES modu
   names.js           Culturally grounded first/last name pools per country
   positions.js       10 positions (GK..ST), roles, attribute weights, 7v7 & 11v11 formations
   clubs.js           48 simulated pro clubs & rival academies + DATA_PROVENANCE metadata
-  events.js          16 stateful event templates with prerequisites, cooldowns & branching arcs
+  events.js          30 stateful event templates with prerequisites, cooldowns & branching multi-season arcs
   presets.js         Schema version, 9 rarity tiers, 12 departments, 6 automation presets, licenses
 
 /simulation/
@@ -113,7 +113,7 @@ Every state object returned by `createSimulation`, `advanceTime`, and `restoreSi
 - `settings` (`preset, automation, recruitmentPolicy, trainingFocus, tactics, difficulty, sandbox`)
 
 ### Notes for Grok 1 (`/world/`)
-- `state.academy.stage` (1–25), `state.academy.theme`, `state.buildings`, `state.players`, `state.staff`, and `state.applicants` map directly to the 3D campus snapshot.
+- `state.academy.stage` (1–25), `state.academy.theme`, `state.academy.location`, `state.academy.layout`, `state.academy.constructionMode`, `state.buildings`, `state.players`, `state.staff`, and `state.applicants` plug directly into Grok 1's `world/logic/snapshot.js` `normalizeSnapshot(state)` with zero adapter boilerplate.
 - `simulateMatch()` returns `events` (with minute, type, playerId, x/y coordinates), `shotMap`, and `heatMap` ready for 3D/2D match playback.
 
 ---
@@ -152,10 +152,9 @@ node tests/simulation/demo.mjs
 
 ## 8. Known Limitations
 
-- **Event Template Catalog**: Currently includes 16 rich, stateful templates across 9 categories (Section 23 calls for expanding toward 100+ over time).
-- **Knockout Round Progression**: `generateCompetition` creates knockout round-1 brackets and full round-robin leagues; multi-round knockout bracket advancement helper and promotion/relegation division swapping across multiple linked leagues are scheduled for Milestone 2.
-- **OpenFootball / Wikidata Import**: Ships with 48 original fictional clubs; optional external open-data importers are not yet wired.
-- **Position Retraining**: Currently triggered via event choices; dedicated per-player retraining queue in `advanceTime` is planned for Milestone 2.
+- **Event Template Catalog**: Currently includes 30 rich, stateful templates across 14 categories including multi-season follow-up arcs (Section 23 calls for expanding toward 100+ over time).
+- **Multi-Division League Pyramid**: Single-league promotion/relegation slots (`getPromotionRelegation`) and multi-round knockout progression (`advanceKnockoutRound`) are implemented; linked multi-tier division swapping across parallel leagues remains for Milestone 3.
+- **OpenFootball / Wikidata Import**: Ships with 48 original fictional clubs (`DATA_PROVENANCE.mode = "simulated"`); optional external open-data importers are not yet wired.
 
 ---
 
