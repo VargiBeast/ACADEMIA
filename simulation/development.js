@@ -271,3 +271,24 @@ export function applyPlayerDevelopment(player, context, rng) {
 
   return { report, breakthrough, injured, plateaued };
 }
+
+export function retrainPlayerPosition(player, newPosition) {
+  if (!player || !POSITIONS[newPosition]) {
+    return { ok: false, reason: "invalid_position" };
+  }
+  if (player.position === "GK" || newPosition === "GK") {
+    return { ok: false, reason: "goalkeeper_retraining_unsupported" };
+  }
+  if (!player.positions) player.positions = [player.position];
+  if (!player.positions.includes(newPosition)) {
+    player.positions.push(newPosition);
+  }
+  player.retrainingTarget = newPosition;
+  player.academyHistory = player.academyHistory || [];
+  player.academyHistory.push({
+    season: player.contract?.joinedSeason ?? 1,
+    event: "position_retrain",
+    detail: `Added secondary position ${newPosition}`,
+  });
+  return { ok: true, position: newPosition, positions: player.positions };
+}

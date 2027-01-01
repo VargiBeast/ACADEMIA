@@ -215,3 +215,52 @@ export function applySeasonEconomicUpdate(state, rng) {
   f.seasonExpenses = 0;
   return summary;
 }
+
+export function evaluatePlayerExchange(state, offer = {}) {
+  const outgoing = state.players?.find((p) => p.id === offer.outgoingPlayerId);
+  const incoming = offer.incomingPlayer;
+  if (!outgoing || !incoming) {
+    return { accepted: false, decision: "reject", reason: "missing_exchange_player" };
+  }
+  const outVal = calculatePlayerValuation(outgoing, state);
+  const inVal = calculatePlayerValuation(incoming, state);
+  const cashAdjust = Math.round(Number(offer.cashAdjustment || 0)); // positive = paid TO our academy
+  const totalReceived = inVal + cashAdjust;
+  const ratio = totalReceived / Math.max(1, outVal);
+  const decision = ratio >= 1.0 ? "accept" : ratio >= 0.8 ? "negotiate" : "reject";
+  return {
+    accepted: decision === "accept",
+    decision,
+    outgoingValue: outVal,
+    incomingValue: inVal,
+    cashAdjustment: cashAdjust,
+    ratio: Number(ratio.toFixed(3)),
+    recommendedCashAdjustment: decision === "accept" ? cashAdjust : Math.max(0, Math.round((outVal - inVal) / 100) * 100),
+  };
+}
+
+export function executeBuybackClause(state, playerId) {
+  const clause = state.transfers?.buybackClauses?.find((c) => c.playerId === playerId && c.active);
+  if (!clause) return { ok: false, reason: "no_active_buyback_clause" };
+  if (state.finances.balance < clause.fee) return { ok: false, reason: "insufficient_funds", required: clause.fee };
+  const gradIdx = state.graduates.findIndex((g) => g.id === playerId && !g.retired);
+  if (gradIdx === -1) return { ok: false, reason: "player_not_eligible" };
+
+  clause.active = false;
+  state.finances.balance -= clause.fee;
+  state.finances.seasonExpenses += clause.fee;
+  state.finances.ledger.push({
+    date: state.date,
+    type: "buyback_clause",
+    amount: -clause.fee,
+    note: `Executed buyback clause for ${state.graduates[gradIdx].name}`,
+  });
+  const returning = state.graduates.splice(gradIdx, 1)[0];
+  returning.academyHistory.push({
+    season: state.season,
+    event: "buyback",
+    detail: `Returned via €${clause.fee} buyback clause`,
+  });
+  state.players.push(returning);
+  return { ok: true, player: returning, fee: clause.fee };
+}

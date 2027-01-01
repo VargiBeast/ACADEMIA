@@ -13,10 +13,10 @@ export { createPlayer } from "./player.js";
 export { createTestimonialMatch } from "./careers.js";
 export { generateApplicants, acceptApplicant, runAutoAdmissions } from "./recruitment.js";
 export { simulateMatch } from "./match.js";
-export { evaluateTransfer, calculatePlayerValuation } from "./economy.js";
+export { evaluateTransfer, calculatePlayerValuation, evaluatePlayerExchange, executeBuybackClause } from "./economy.js";
 export { generateCompetition, recordCompetitionResult, advanceKnockoutRound, simulatePenaltyCompetition, getPromotionRelegation } from "./competitions.js";
 export { generateEvents, resolveEvent } from "./events.js";
-export { getPlayerDevelopment, improveScoutingKnowledge } from "./development.js";
+export { getPlayerDevelopment, improveScoutingKnowledge, retrainPlayerPosition } from "./development.js";
 
 // Helpful secondary exports for Codex & Grok 1 integration
 export { createRng, normalizeSeed } from "./rng.js";

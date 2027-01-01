@@ -5,6 +5,9 @@ import {
   advanceTime,
   evaluateTransfer,
   calculatePlayerValuation,
+  evaluatePlayerExchange,
+  executeBuybackClause,
+  createPlayer,
 } from "../../simulation/index.js";
 
 export function run() {
@@ -53,4 +56,17 @@ export function run() {
   for (let i = 0; i < 10; i++) s = advanceTime(s, "season");
   assert.ok(Number.isInteger(s.finances.balance), "Balance must stay integer");
   assert.ok(s.finances.balance < 1_000_000_000, `Balance should not explode to billionaire in 10 seasons: ${s.finances.balance}`);
+
+  // Player exchange evaluation
+  const incoming = createPlayer({ seed: 4042, currentAbility: target.currentAbility + 15, potentialAbility: 150 });
+  const exch = evaluatePlayerExchange(state, { outgoingPlayerId: target.id, incomingPlayer: incoming, cashAdjustment: 5000 });
+  assert.equal(exch.accepted, true);
+
+  // Buyback clause execution
+  const grad = createPlayer({ seed: 4043, age: 19, currentAbility: 95 });
+  state.graduates.push(grad);
+  state.transfers.buybackClauses.push({ playerId: grad.id, fee: 5000, active: true });
+  const bb = executeBuybackClause(state, grad.id);
+  assert.equal(bb.ok, true);
+  assert.ok(state.players.some((p) => p.id === grad.id));
 }

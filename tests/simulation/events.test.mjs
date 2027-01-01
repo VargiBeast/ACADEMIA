@@ -1,6 +1,7 @@
 // /tests/simulation/events.test.mjs
 import assert from "node:assert/strict";
 import { createSimulation, generateEvents, resolveEvent } from "../../simulation/index.js";
+import { EVENT_TEMPLATES } from "../../data/football/events.js";
 
 export function run() {
   const state = createSimulation({ seed: 7070 });
@@ -22,4 +23,5 @@ export function run() {
   const res = resolveEvent(state, evt.id, evt.choices[0].id);
   assert.equal(res.ok, true);
   assert.ok(state.events.history.some((h) => h.id === evt.id));
+  assert.ok(EVENT_TEMPLATES.length >= 30, `Expected >=30 event templates, got ${EVENT_TEMPLATES.length}`);
 }

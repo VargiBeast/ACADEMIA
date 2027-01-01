@@ -5,6 +5,7 @@ import {
   getPlayerDevelopment,
   improveScoutingKnowledge,
   classifyRarity,
+  retrainPlayerPosition,
   createRng,
 } from "../../simulation/index.js";
 import { TECHNICAL_KEYS, MENTAL_KEYS, PHYSICAL_KEYS, HIDDEN_KEYS } from "../../simulation/attributes.js";
@@ -48,4 +49,11 @@ export function run() {
   phenom.career.internationalCaps = 85;
   phenom.career.awards = [{ season: 10, name: "World Player" }, { season: 11, name: "World Player" }];
   assert.equal(classifyRarity(phenom), "immortal", "Accomplished legend should earn Immortal rarity");
+
+  // Position retraining
+  const winger = createPlayer({ seed: 19, position: "LW" });
+  const rOk = retrainPlayerPosition(winger, "AM");
+  assert.equal(rOk.ok, true);
+  assert.ok(winger.positions.includes("AM"));
+  assert.equal(retrainPlayerPosition(winger, "GK").ok, false);
 }
