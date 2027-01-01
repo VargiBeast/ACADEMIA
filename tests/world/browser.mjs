@@ -153,6 +153,9 @@ try {
   await evaluate(cdp, `document.querySelector('#construction').value='custom'; document.querySelector('#construction').dispatchEvent(new Event('change')); document.querySelector('#startPlace').click();`);
   const placing = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
   check("custom placement can start", /Placing/.test(placing), placing);
+  await evaluate(cdp, `document.querySelector('#exportLayout').click()`);
+  const exported = await evaluate(cdp, "document.querySelector('#layoutJson')?.value || ''");
+  check("custom layout can be exported", /"buildings"/.test(exported) && /pitch-main|stadium-main/.test(exported), exported.slice(0, 80));
   await screenshot(cdp, "placement-grid-desktop");
 
   await evaluate(cdp, `document.querySelector('#playMatch').click()`);

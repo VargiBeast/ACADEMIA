@@ -10,7 +10,7 @@ import {
   removeBuilding,
   autoPaths,
 } from "../../world/logic/construction.js";
-import { normalizeSnapshot, mapLegacyGameState, inspectBuilding } from "../../world/logic/snapshot.js";
+import { normalizeSnapshot, mapLegacyGameState, inspectBuilding, mapBuildingType } from "../../world/logic/snapshot.js";
 import { resolveQuality, detectQuality } from "../../world/logic/quality.js";
 import {
   applyOrbitDelta,
@@ -181,6 +181,16 @@ test("stage layouts avoid hard overlaps for the first milestone stages", () => {
     const hits = findCollisions(buildings);
     assert.equal(hits.length, 0, `stage ${stage} collisions: ${JSON.stringify(hits)}`);
   }
+});
+
+test("GROK 2 building type names map onto world meshes", () => {
+  assert.equal(mapBuildingType("dirt_pitch"), "pitchDirt");
+  assert.equal(mapBuildingType("changing_room"), "changingRooms");
+  const snap = normalizeSnapshot({
+    academy: { stage: 5 },
+    buildings: [{ id: "bld_1", type: "changing_room", x: 40, z: 18 }],
+  });
+  assert.equal(snap.buildings[0].type, "changingRooms");
 });
 
 test("GROK 2 snapshots without building coordinates still generate a campus", () => {

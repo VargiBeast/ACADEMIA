@@ -89,10 +89,28 @@ export function normalizeSnapshot(input = {}) {
   };
 }
 
+const SIM_BUILDING_TYPES = {
+  dirt_pitch: "pitchDirt",
+  grass_pitch: "pitchNatural",
+  artificial_pitch: "pitchArtificial",
+  changing_room: "changingRooms",
+  changing_rooms: "changingRooms",
+  club_house: "clubhouse",
+  indoor_hall: "indoorArena",
+  indoor_arena: "indoorArena",
+  training_cage: "trainingCage",
+  youth_pitch: "pitchNatural",
+};
+
+export function mapBuildingType(type) {
+  if (!type) return "clubhouse";
+  return SIM_BUILDING_TYPES[type] || type;
+}
+
 export function normalizeBuilding(building, index = 0) {
   return {
     id: String(building.id || `building-${index + 1}`),
-    type: building.type || "clubhouse",
+    type: mapBuildingType(building.type),
     x: Number(building.x) || 0,
     z: Number(building.z) || 0,
     rotation: Number(building.rotation) || 0,

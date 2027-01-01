@@ -187,6 +187,31 @@ document.querySelector("#fastReplay").addEventListener("click", () => {
   const speed = world.setReplaySpeed?.(2) || 2;
   log(`Replay speed ${speed}x`);
 });
+document.querySelector("#exportLayout").addEventListener("click", () => {
+  const snap = world.getSnapshot?.();
+  const payload = {
+    stage: snap?.academy?.stage,
+    theme: snap?.academy?.theme,
+    buildings: snap?.buildings || [],
+  };
+  document.querySelector("#layoutJson").value = JSON.stringify(payload, null, 2);
+  log("Layout exported");
+});
+document.querySelector("#importLayout").addEventListener("click", () => {
+  try {
+    const payload = JSON.parse(document.querySelector("#layoutJson").value || "{}");
+    if (!Array.isArray(payload.buildings) || !payload.buildings.length) throw new Error("Layout needs buildings");
+    const snap = world.getSnapshot?.() || snapshotFor(stageInput.value);
+    world.setState({
+      ...snap,
+      academy: { ...snap.academy, stage: payload.stage || snap.academy.stage, theme: payload.theme || snap.academy.theme },
+      buildings: payload.buildings,
+    });
+    log(`Imported ${payload.buildings.length} buildings`);
+  } catch (error) {
+    log(`Import failed: ${error.message}`);
+  }
+});
 document.querySelector("#resetCam").addEventListener("click", () => world.resetCamera?.());
 document.querySelector("#cinematic").addEventListener("click", () => world.setCameraMode("cinematic"));
 document.querySelector("#upgrade").addEventListener("click", () => {
