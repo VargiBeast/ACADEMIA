@@ -181,13 +181,13 @@ function stadiumBowl(THREE, night) {
 }
 
 export function createBuildingMesh(THREE, building, ctx) {
-  const { textures, pitchKind, night, stage } = ctx;
+  const { textures, pitchKind, night, stage, look = {} } = ctx;
   const group = new THREE.Group();
   group.userData.buildingId = building.id;
   group.userData.buildingType = building.type;
-  const timber = stage < 11;
-  const wall = timber ? "#8d5a34" : "#d7d2c6";
-  const roofColor = timber ? "#3f4a3a" : "#2c3538";
+  const timber = stage < 11 && look.theme !== "manhattan" && look.theme !== "futuristic";
+  const wall = look.wall || (timber ? "#8d5a34" : "#d7d2c6");
+  const roofColor = look.roof || (timber ? "#3f4a3a" : "#2c3538");
 
   switch (building.type) {
     case "pitchDirt":
@@ -199,7 +199,14 @@ export function createBuildingMesh(THREE, building, ctx) {
       group.add(timberHall(THREE, 14, 8, 4.2, wall, roofColor, textures));
       break;
     case "clubhouse":
-      group.add(timberHall(THREE, 18, 12, 6.4, timber ? "#7a4e2c" : "#cfc6b4", roofColor, textures));
+      group.add(timberHall(THREE, 18, 12, 6.4, wall, roofColor, textures));
+      if (look.theme === "japanese") {
+        const torii = box(THREE, 4.2, 0.22, 0.22, mat(THREE, look.accent || "#d4544a"), 3.4);
+        group.add(torii);
+      }
+      if (look.theme === "mediterranean" || look.theme === "brazilian") {
+        group.add(box(THREE, 18.4, 0.35, 12.4, mat(THREE, look.roof || "#c4653a"), 6.6));
+      }
       group.add(box(THREE, 8, 0.2, 4, mat(THREE, "#c2b089"), 0.2));
       break;
     case "indoorArena":

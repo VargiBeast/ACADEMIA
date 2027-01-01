@@ -86,7 +86,9 @@ export function animateFootballer(actor, t, reducedMotion) {
   actor.group.position.y = reducedMotion ? 0 : Math.abs(Math.sin(t * 6 + actor.phase)) * 0.04;
 }
 
-export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }) {
+export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }, hour = 16) {
+  const evening = hour >= 19 || hour < 7;
+  const session = hour < 11 ? "fitness" : hour < 16 ? "tactics" : "match";
   const n = actors.length;
   actors.forEach((actor, i) => {
     if (actor.player.role === "STAFF") return;
@@ -98,8 +100,14 @@ export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }) {
       actor.activity = "keeper";
       return;
     }
-    const angle = (i / Math.max(1, n)) * Math.PI * 2 + t * 0.25;
-    const radius = 10 + (i % 3) * 3;
+    const angle = (i / Math.max(1, n)) * Math.PI * 2 + t * (session === "fitness" ? 0.42 : 0.25);
+    const radius = (session === "tactics" ? 7 : 10) + (i % 3) * 3;
+    if (evening) {
+      actor.group.position.x = 46 + (i % 4) * 1.6;
+      actor.group.position.z = 16 + Math.sin(t * 0.6 + i) * 2;
+      actor.activity = "pass";
+      return;
+    }
     actor.group.position.x = pitchCenter.x + Math.cos(angle) * radius * ring;
     actor.group.position.z = pitchCenter.z + Math.sin(angle) * radius * 0.7 * ring;
     actor.group.rotation.y = -angle + Math.PI / 2;

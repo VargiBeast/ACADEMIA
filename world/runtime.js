@@ -23,6 +23,8 @@ import { createWeather } from "./render/weather.js";
 import { createLighting } from "./render/lighting.js";
 import { createCameraController } from "./render/camera-controller.js";
 import { resolveLook } from "./logic/themes.js";
+import { createCrowd } from "./render/crowd.js";
+import { createVehicles } from "./render/vehicles.js";
 
 function hintsFromWindow() {
   return {
@@ -104,6 +106,9 @@ export async function createRuntime(THREE, container, options = {}) {
   const actors = [];
   const ball = createBall(THREE);
   scene.add(ball);
+  let crowd = createCrowd(THREE, 0, false);
+  let vehicles = createVehicles(THREE, 1);
+  scene.add(crowd.group, vehicles.group);
 
   const controls = createCameraController(THREE, camera, canvas, () => snapshot.buildings);
   const raycaster = new THREE.Raycaster();
@@ -134,6 +139,7 @@ export async function createRuntime(THREE, container, options = {}) {
     snapshot.stageInfo = stage;
     terrain.setRadius(stage.landRadius);
     const night = hour < 6.5 || hour > 19.4 || stage.lighting !== "day";
+    look = resolveLook(snapshot.academy.theme, snapshot.academy.location);
     for (const building of snapshot.buildings) {
       campus.add(
         createBuildingMesh(THREE, building, {
@@ -141,6 +147,7 @@ export async function createRuntime(THREE, container, options = {}) {
           pitchKind: stage.pitch,
           night: night && stage.id >= 6,
           stage: stage.id,
+          look,
         }),
       );
     }
@@ -153,11 +160,16 @@ export async function createRuntime(THREE, container, options = {}) {
       actors.push(actor);
       scene.add(actor.group);
     });
-    look = resolveLook(snapshot.academy.theme, snapshot.academy.location);
     sky.setHour(hour, weatherName);
     lighting.setHour(hour, stage.id >= 6);
     weather.setWeather(weatherName);
     scene.fog.color.set(hour < 6.5 || hour > 19.4 ? "#1a2740" : "#c9d7c4");
+    scene.remove(crowd.group);
+    scene.remove(vehicles.group);
+    crowd.dispose?.();
+    crowd = createCrowd(THREE, stage.id >= 14 ? Math.min(80, 16 + stage.activity) : stage.id >= 7 ? 12 : 0, night);
+    vehicles = createVehicles(THREE, stage.id);
+    scene.add(crowd.group, vehicles.group);
     snapshot.staff.slice(0, 5).forEach((member, i) => {
       const actor = createFootballer(
         THREE,
@@ -278,6 +290,8 @@ export async function createRuntime(THREE, container, options = {}) {
     sky.update(dt, reducedMotion);
     vegetation.update(dt);
     weather.update(dt, reducedMotion);
+    crowd.update(dt, reducedMotion);
+    vehicles.update(dt, reducedMotion);
     if (replayPlaying && replay) {
       replayProgress = Math.min(1, replayProgress + dt / Math.max(8, replay.durationMinutes * 0.18));
       const frame = sampleReplay(replay, replayProgress);
@@ -292,7 +306,7 @@ export async function createRuntime(THREE, container, options = {}) {
       }
       if (replayProgress >= 1) replayPlaying = false;
     } else {
-      placeDrill(actors, ball, reducedMotion ? 0 : t);
+      placeDrill(actors, ball, reducedMotion ? 0 : t, { x: 0, z: 0 }, hour);
     }
     actors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
     renderer.render(scene, camera);

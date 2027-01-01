@@ -32,6 +32,7 @@ export const THEME_LOOKS = {
     snow: false,
     water: false,
     skyline: true,
+    roofStyle: "flat",
   },
   middleEasternLuxury: {
     grass: "#6f9a4a",

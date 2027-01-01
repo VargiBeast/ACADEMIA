@@ -200,6 +200,7 @@ test("themes and locations resolve to distinct looks", () => {
   assert.equal(resolveLook("manhattan", "central-manhattan").skyline, true);
   assert.equal(resolveLook("scandinavian", "rural-trondheim").snow, true);
   assert.notEqual(resolveLook("mediterranean").wall, resolveLook("scandinavian").wall);
+  assert.notEqual(resolveLook("japanese").roof, resolveLook("mediterranean").roof);
 });
 
 test("custom placement session snaps, rotates and keeps move identity", () => {

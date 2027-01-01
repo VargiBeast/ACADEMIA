@@ -10,7 +10,7 @@ Open `/world/demo.html` from a static server or GitHub Pages:
 - Production: `https://vargibeast.github.io/ACADEMIA/world/demo.html`
 - The live game header includes a small `3D campus` link to this demo.
 
-The demo uses a local simulation mock because GROK 2 data is optional.
+The demo loads GROK 2 through `createSimulation` and `simulateMatch` when `/simulation/` is present, and falls back to the local mock only if that import fails.
 
 ## Public API
 
@@ -102,12 +102,13 @@ If a simulation snapshot includes `academy.stage`, `players` and `staff`, the wo
 3. Forward `onBuildingSelect` to the existing management screens.
 4. Pass `setState` after every save change.
 5. Do not let the world call `pay()` or write `localStorage`.
-6. Service worker caching of `/world/` and `/assets/world/vendor/three/` is optional and owned by Codex.
+6. `sw.js` now precaches `/world/`, Three.js and the simulation modules used by the demo. Codex can extend that list during full integration.
 
 ## Tests
 
 ```bash
 node tests/world/run.mjs
+node tests/world/browser.mjs
 node test.mjs
 ```
 
@@ -123,7 +124,7 @@ Browser checks should load `/world/demo.html`, switch stages, and exercise camer
 
 ## Known limits of the first milestone
 
-- Themes and locations are keyed but only the Scandinavian / Trondheim look is fully art-directed
-- Custom construction is available through the API; the demo focuses on stage, camera and inspection
-- Character acting is drill-based rather than a full match replay
-- Root game integration is intentionally left for Codex unless a tiny demo link is added
+- Theme architecture changes walls, roofs and a few signature details; full landmark sets are still growing
+- Match replay follows shot coordinates rather than a full 22-player tracking feed
+- Custom placement is available in the demo; Codex still owns the in-game construction screens
+- Root campus tab integration remains for Codex
