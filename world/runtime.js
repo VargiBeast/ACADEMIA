@@ -206,7 +206,7 @@ export async function createRuntime(THREE, container, options = {}) {
       scene.add(actor.group);
     });
     sky.setHour(hour, weatherName, look);
-    lighting.setHour(hour, stage.id >= 6);
+    lighting.setHour(hour, stage.id >= 6, weatherName);
     weather.setWeather(weatherName);
     trainingProps.setRoutine(campusRoutine(hour));
     scene.remove(landmarks.group);
