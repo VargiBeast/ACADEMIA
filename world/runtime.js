@@ -367,7 +367,7 @@ export async function createRuntime(THREE, container, options = {}) {
     const t = clock.elapsedTime;
     controls.update(dt, reducedMotion);
     sky.update(dt, reducedMotion);
-    vegetation.update(dt, weatherName === "wind");
+    vegetation.update(dt, weatherName === "wind", reducedMotion);
     weather.update(dt, reducedMotion);
     crowd.update(dt, reducedMotion);
     vehicles.update(dt, reducedMotion);

@@ -1,4 +1,4 @@
-const cache = "academia-v18";
+const cache = "academia-v19";
 const PRECACHE = [
   "./",
   "index.html",

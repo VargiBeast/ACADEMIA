@@ -70,8 +70,8 @@ export function createVegetation(THREE, count, landRadius, reducedMotion, look =
   return {
     group,
     trees,
-    update(dt, windy = false) {
-      if (reducedMotion) return;
+    update(dt, windy = false, freeze = reducedMotion) {
+      if (freeze) return;
       time += dt;
       const sway = windy ? 0.045 : 0.012;
       pines.rotation.y = Math.sin(time * (windy ? 1.4 : 0.4)) * sway;
