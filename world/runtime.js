@@ -442,6 +442,9 @@ export async function createRuntime(THREE, container, options = {}) {
       snapshot = normalizeSnapshot(next);
       construction = createConstructionState(snapshot.buildings);
       theme = snapshot.academy.theme;
+      cancelPlacement(placement);
+      ghost.visible = false;
+      canvas.dataset.placing = "0";
       rebuild();
     },
     setCameraMode(mode) {
@@ -626,6 +629,9 @@ export async function createRuntime(THREE, container, options = {}) {
       replayProgress = 0;
       replayPaused = false;
       replayPlaying = Boolean(nextReplay?.frames?.length);
+      cancelPlacement(placement);
+      ghost.visible = false;
+      canvas.dataset.placing = "0";
       if (replayPlaying) {
         ensureReplayCast();
         controls.state.radius = Math.min(controls.state.radius, 54);
