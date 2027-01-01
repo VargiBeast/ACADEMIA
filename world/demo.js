@@ -250,6 +250,14 @@ document.querySelector("#exportLayout").addEventListener("click", () => {
   document.querySelector("#layoutJson").value = JSON.stringify(payload, null, 2);
   log("Layout exported");
 });
+document.querySelector("#clearLayout").addEventListener("click", () => {
+  try {
+    localStorage.removeItem("academia-world-demo-layout");
+  } catch {}
+  document.querySelector("#layoutJson").value = "";
+  world.setState(snapshotFor(stageInput.value));
+  log("Saved layout cleared");
+});
 document.querySelector("#importLayout").addEventListener("click", () => {
   try {
     const payload = JSON.parse(document.querySelector("#layoutJson").value || "{}");
