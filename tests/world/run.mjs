@@ -26,6 +26,7 @@ import { buildReplay, pitchFromShot, sampleReplay } from "../../world/logic/repl
 import { beginPlace, beginMove, rotateGhost, candidateFromSession, createPlacementSession, placeableCatalog } from "../../world/logic/placement.js";
 import { createLiveAcademy, simulateAcademyMatch } from "../../world/logic/sim-bridge.js";
 import { normalizeTheme } from "../../world/logic/snapshot.js";
+import { campusRoutine } from "../../world/render/props.js";
 
 const results = [];
 function test(name, fn) {
@@ -251,6 +252,13 @@ test("core pitch and stadium buildings cannot be removed", () => {
 
 test("GROK 2 theme labels normalize to world theme keys", () => {
   assert.equal(normalizeTheme("Scandinavian"), "scandinavian");
+});
+
+test("campus routines change across the day", () => {
+  assert.equal(campusRoutine(8), "fitness");
+  assert.equal(campusRoutine(13), "tactics");
+  assert.equal(campusRoutine(17), "match");
+  assert.equal(campusRoutine(21), "evening");
 });
 
 const live = await createLiveAcademy({ seed: 20260701, stage: 7 });

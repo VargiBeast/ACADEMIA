@@ -100,10 +100,26 @@ document.querySelector("#night").addEventListener("click", () => {
   document.querySelector("#hour").value = "21";
   world.setTimeOfDay(21);
   world.setCameraMode("cinematic");
+  showRoutine();
   log("Night match lighting");
 });
 
-document.querySelector("#hour").addEventListener("input", (e) => world.setTimeOfDay(e.target.value));
+function showRoutine() {
+  const routine = world.getCampusRoutine?.() || "match";
+  const labels = {
+    fitness: "Morning fitness on the cones",
+    tactics: "Afternoon tactics boards and rondos",
+    match: "Match practice on the main pitch",
+    evening: "Evening recovery around the clubhouse",
+  };
+  const el = document.querySelector("#routine");
+  if (el) el.textContent = labels[routine] || routine;
+}
+showRoutine();
+document.querySelector("#hour").addEventListener("input", (e) => {
+  world.setTimeOfDay(e.target.value);
+  showRoutine();
+});
 document.querySelector("#weather").addEventListener("change", (e) => world.setWeather(e.target.value));
 document.querySelector("#quality").addEventListener("change", (e) => world.setQuality(e.target.value));
 document.querySelector("#theme").addEventListener("change", (e) => world.setTheme(e.target.value));

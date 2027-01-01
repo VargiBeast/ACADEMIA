@@ -26,6 +26,7 @@ import { resolveLook } from "./logic/themes.js";
 import { createCrowd } from "./render/crowd.js";
 import { createVehicles } from "./render/vehicles.js";
 import { createVisitors } from "./render/visitors.js";
+import { createTrainingProps, campusRoutine } from "./render/props.js";
 
 function hintsFromWindow() {
   return {
@@ -117,7 +118,8 @@ export async function createRuntime(THREE, container, options = {}) {
   let crowd = createCrowd(THREE, 0, false);
   let vehicles = createVehicles(THREE, 1);
   let visitors = createVisitors(THREE, 1);
-  scene.add(crowd.group, vehicles.group, visitors.group);
+  const trainingProps = createTrainingProps(THREE);
+  scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group);
 
   const controls = createCameraController(THREE, camera, canvas, () => snapshot.buildings);
   const raycaster = new THREE.Raycaster();
@@ -198,6 +200,7 @@ export async function createRuntime(THREE, container, options = {}) {
     sky.setHour(hour, weatherName, look);
     lighting.setHour(hour, stage.id >= 6);
     weather.setWeather(weatherName);
+    trainingProps.setRoutine(campusRoutine(hour));
     scene.fog.color.set(hour < 6.5 || hour > 19.4 ? "#1a2740" : "#c9d7c4");
     scene.remove(crowd.group);
     scene.remove(vehicles.group);
@@ -323,6 +326,13 @@ export async function createRuntime(THREE, container, options = {}) {
       cancelPlacement(placement);
       ghost.visible = false;
     }
+    if (!placement.active) return;
+    const step = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[event.key];
+    if (step) {
+      event.preventDefault();
+      updateGhost(placement, placement.x + step[0], placement.z + step[1]);
+      refreshGhost();
+    }
   };
   window.addEventListener("keydown", onKeyPlace);
   resize();
@@ -354,6 +364,9 @@ export async function createRuntime(THREE, container, options = {}) {
           options.onError?.(error);
         }
         ball.position.set(frame.x, 0.35, frame.z);
+        if (controls.state.mode === "cinematic") {
+          controls.state.desiredTarget.set(frame.x, 2.2, frame.z);
+        }
         ensureReplayCast();
         const actor = actors.find((a) => a.player.id === frame.playerId) || actors.find((a) => a.player.role !== "STAFF");
         if (actor) {
@@ -435,8 +448,12 @@ export async function createRuntime(THREE, container, options = {}) {
       weatherName = nextWeather || "clear";
       rebuild();
     },
+    getCampusRoutine() {
+      return campusRoutine(hour);
+    },
     setTimeOfDay(nextHour) {
       hour = Number(nextHour) || 0;
+      trainingProps.setRoutine(campusRoutine(hour));
       rebuild();
     },
     setQuality(quality) {
