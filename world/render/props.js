@@ -26,6 +26,67 @@ export function createTrainingProps(THREE) {
   };
 }
 
+export function createThemeLandmarks(THREE, look = {}, stage = 1) {
+  const group = new THREE.Group();
+  group.name = "theme-landmarks";
+  if (stage < 4) return { group, dispose() {} };
+  const accent = look.accent || "#c1f870";
+  if (look.theme === "scandinavian" || look.theme === "historic") {
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.14, 9, 8),
+      new THREE.MeshStandardMaterial({ color: "#d9dde0", metalness: 0.4 }),
+    );
+    pole.position.set(18, 4.5, 32);
+    const flag = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 1.3, 0.08),
+      new THREE.MeshStandardMaterial({ color: accent }),
+    );
+    flag.position.set(19.3, 8.1, 32);
+    group.add(pole, flag);
+  } else if (look.theme === "japanese") {
+    const toriiMat = new THREE.MeshStandardMaterial({ color: accent });
+    const left = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.2, 0.28), toriiMat);
+    const right = left.clone();
+    left.position.set(16, 2.1, 32);
+    right.position.set(22, 2.1, 32);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.36, 0.36), toriiMat);
+    beam.position.set(19, 4.3, 32);
+    group.add(left, right, beam);
+  } else if (look.theme === "mediterranean" || look.theme === "brazilian") {
+    for (const x of [28, 32]) {
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.24, 3.4, 6),
+        new THREE.MeshStandardMaterial({ color: "#6b4a2c" }),
+      );
+      trunk.position.set(x - 12, 1.7, 32);
+      const crown = new THREE.Mesh(
+        new THREE.ConeGeometry(1.1, 4.2, 7),
+        new THREE.MeshStandardMaterial({ color: look.theme === "brazilian" ? "#2f9a3c" : "#3f6b34" }),
+      );
+      crown.position.set(x - 12, 4.6, 32);
+      group.add(trunk, crown);
+    }
+  } else if (look.theme === "middleEasternLuxury" || look.theme === "billionaire") {
+    const fountain = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.4, 2.6, 0.4, 16),
+      new THREE.MeshStandardMaterial({ color: accent, metalness: 0.35 }),
+    );
+    fountain.position.set(18, 0.2, 32);
+    group.add(fountain);
+  } else if (look.theme === "manhattan" || look.theme === "futuristic") {
+    const pylon = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, 7, 0.4),
+      new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.35 }),
+    );
+    pylon.position.set(18, 3.5, 32);
+    group.add(pylon);
+  }
+  return {
+    group,
+    dispose() {},
+  };
+}
+
 export function campusRoutine(hour) {
   const t = Number(hour) || 0;
   if (t < 7 || t >= 19) return "evening";

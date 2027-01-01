@@ -26,7 +26,7 @@ import { resolveLook } from "./logic/themes.js";
 import { createCrowd } from "./render/crowd.js";
 import { createVehicles } from "./render/vehicles.js";
 import { createVisitors } from "./render/visitors.js";
-import { createTrainingProps, campusRoutine } from "./render/props.js";
+import { createTrainingProps, createThemeLandmarks, campusRoutine } from "./render/props.js";
 
 function hintsFromWindow() {
   return {
@@ -121,7 +121,8 @@ export async function createRuntime(THREE, container, options = {}) {
   let vehicles = createVehicles(THREE, 1);
   let visitors = createVisitors(THREE, 1);
   const trainingProps = createTrainingProps(THREE);
-  scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group);
+  let landmarks = createThemeLandmarks(THREE, look, 1);
+  scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group, landmarks.group);
 
   const controls = createCameraController(THREE, camera, canvas, () => snapshot.buildings);
   const raycaster = new THREE.Raycaster();
@@ -204,6 +205,9 @@ export async function createRuntime(THREE, container, options = {}) {
     lighting.setHour(hour, stage.id >= 6);
     weather.setWeather(weatherName);
     trainingProps.setRoutine(campusRoutine(hour));
+    scene.remove(landmarks.group);
+    landmarks = createThemeLandmarks(THREE, look, stage.id);
+    scene.add(landmarks.group);
     scene.fog.color.set(hour < 6.5 || hour > 19.4 ? "#1a2740" : "#c9d7c4");
     scene.remove(crowd.group);
     scene.remove(vehicles.group);
