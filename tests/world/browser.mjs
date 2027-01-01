@@ -144,6 +144,11 @@ try {
   await evaluate(cdp, `document.querySelector('#theme').value='manhattan'; document.querySelector('#theme').dispatchEvent(new Event('change')); document.querySelector('#location').value='central-manhattan'; document.querySelector('#location').dispatchEvent(new Event('change'));`);
   await delay(800);
   await screenshot(cdp, "manhattan-desktop");
+  await evaluate(cdp, `document.querySelector('#night').click()`);
+  await delay(700);
+  await screenshot(cdp, "night-desktop");
+  const nightLog = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
+  check("night match control works", /Night match/.test(nightLog), nightLog);
 
   await evaluate(cdp, `document.querySelector('#construction').value='custom'; document.querySelector('#construction').dispatchEvent(new Event('change')); document.querySelector('#startPlace').click();`);
   const placing = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");

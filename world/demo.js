@@ -80,6 +80,13 @@ stageInput.addEventListener("input", () => {
   const info = stages[stage - 1];
   stageName.textContent = `${info.id}. ${info.name}`;
   world.setState(snapshotFor(stage));
+  log(`Stage ${info.id}: ${info.summary}`);
+});
+document.querySelector("#night").addEventListener("click", () => {
+  document.querySelector("#hour").value = "21";
+  world.setTimeOfDay(21);
+  world.setCameraMode("cinematic");
+  log("Night match lighting");
 });
 
 document.querySelector("#hour").addEventListener("input", (e) => world.setTimeOfDay(e.target.value));

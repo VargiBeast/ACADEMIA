@@ -60,10 +60,12 @@ export function createTerrain(THREE, textures, landRadius, look = {}) {
 
   if (look.skyline) {
     const towerMat = new THREE.MeshStandardMaterial({ color: "#8b97a3", roughness: 0.45, metalness: 0.2 });
-    for (let i = 0; i < 16; i++) {
-      const h = 18 + (i % 6) * 8;
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(8 + (i % 3) * 2, h, 8), towerMat);
-      tower.position.set(-90 + i * 12, h / 2 - 2, -landRadius - 70 - (i % 4) * 8);
+    for (let i = 0; i < 22; i++) {
+      const h = 22 + (i % 7) * 9;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(9 + (i % 3) * 2, h, 9), towerMat);
+      const angle = (i / 22) * Math.PI * 2;
+      const radius = landRadius + 38 + (i % 3) * 8;
+      tower.position.set(Math.cos(angle) * radius, h / 2 - 1, Math.sin(angle) * radius);
       group.add(tower);
     }
   }
