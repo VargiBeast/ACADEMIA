@@ -195,7 +195,7 @@ export async function createRuntime(THREE, container, options = {}) {
       actors.push(actor);
       scene.add(actor.group);
     });
-    sky.setHour(hour, weatherName);
+    sky.setHour(hour, weatherName, look);
     lighting.setHour(hour, stage.id >= 6);
     weather.setWeather(weatherName);
     scene.fog.color.set(hour < 6.5 || hour > 19.4 ? "#1a2740" : "#c9d7c4");
@@ -246,6 +246,7 @@ export async function createRuntime(THREE, container, options = {}) {
     ghost.position.set(placement.x, 2, placement.z);
     ghost.rotation.y = (placement.rotation * Math.PI) / 180;
     ghost.material.color.set(preview.ok ? "#c1f870" : "#e07070");
+    options.onPlacementPreview?.(preview);
   }
 
   function onPointerMovePlace(event) {
@@ -376,6 +377,7 @@ export async function createRuntime(THREE, container, options = {}) {
       placeDrill(actors, ball, reducedMotion ? 0 : t, { x: 0, z: 0 }, hour);
     }
     actors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
+    replayActors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
     renderer.render(scene, camera);
   }
   frame();

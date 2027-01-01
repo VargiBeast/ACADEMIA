@@ -65,7 +65,7 @@ export function createSky(THREE, scene) {
     mesh,
     sun,
     clouds,
-    setHour(hour, weather) {
+    setHour(hour, weather, look = {}) {
       const t = ((hour % 24) + 24) % 24;
       const night = t < 6 || t > 20;
       const dusk = (t >= 6 && t < 8) || (t >= 18 && t <= 20);
@@ -78,8 +78,8 @@ export function createSky(THREE, scene) {
         uniforms.bottomColor.value.set("#f0a36a");
         sun.visible = true;
       } else {
-        uniforms.topColor.value.set(weather === "rain" ? "#6d7f8c" : "#6ea8c9");
-        uniforms.bottomColor.value.set(weather === "snow" ? "#d9e4ea" : "#f0d7a4");
+        uniforms.topColor.value.set(weather === "rain" ? "#6d7f8c" : look.skyTop || "#6ea8c9");
+        uniforms.bottomColor.value.set(weather === "snow" ? "#d9e4ea" : look.skyBottom || "#f0d7a4");
         sun.visible = true;
       }
       const angle = ((t - 6) / 12) * Math.PI;

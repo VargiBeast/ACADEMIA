@@ -65,6 +65,13 @@ const world = await createWorld(viewport, {
   onPlacementRequest(building) {
     log(`Placement request: ${building.id}`);
   },
+  onPlacementPreview(preview) {
+    const status = document.querySelector("#placeStatus");
+    if (!status || !preview) return;
+    status.textContent = preview.ok
+      ? "Plot is free. Click to confirm, R to rotate, Esc to cancel."
+      : `Blocked: ${preview.reasons.join(", ")}`;
+  },
   onReplayFrame(frame, replay) {
     const hud = document.querySelector("#hud");
     if (!hud) return;

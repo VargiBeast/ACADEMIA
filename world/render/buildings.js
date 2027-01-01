@@ -173,17 +173,21 @@ function grandstand(THREE, night) {
   return group;
 }
 
-function stadiumBowl(THREE, night) {
+function stadiumBowl(THREE, night, textures, look = {}) {
   const group = new THREE.Group();
   const pitch = new THREE.Mesh(
     new THREE.PlaneGeometry(68, 44),
-    new THREE.MeshStandardMaterial({ color: "#2f8a34", roughness: 0.8 }),
+    new THREE.MeshStandardMaterial({
+      map: textures?.pitch?.("striped") || null,
+      color: textures ? "#ffffff" : "#2f8a34",
+      roughness: 0.8,
+    }),
   );
   pitch.rotation.x = -Math.PI / 2;
   pitch.position.y = 0.05;
   group.add(pitch);
-  const standMat = mat(THREE, "#cfd5d8", { roughness: 0.5 });
-  const seatMat = mat(THREE, "#c1f870");
+  const standMat = mat(THREE, look.wall || "#cfd5d8", { roughness: 0.5 });
+  const seatMat = mat(THREE, look.accent || "#c1f870");
   for (const [x, z, rot] of [
     [0, -30, 0],
     [0, 30, Math.PI],
@@ -276,7 +280,7 @@ export function createBuildingMesh(THREE, building, ctx) {
       group.add(grandstand(THREE, night));
       break;
     case "stadium":
-      group.add(stadiumBowl(THREE, night));
+      group.add(stadiumBowl(THREE, night, textures, look));
       break;
     case "parking": {
       const lot = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), mat(THREE, "#5c6166", { map: textures.concrete() }));
