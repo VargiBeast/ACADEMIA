@@ -420,7 +420,8 @@ export async function createRuntime(THREE, container, options = {}) {
       }
     } else {
       if (replayActors.length) clearReplayCast();
-      placeDrill(actors, ball, reducedMotion ? 0 : t, { x: 0, z: 0 }, hour, weatherName);
+      const youth = snapshot.buildings.find((b) => b.id === "pitch-youth");
+      placeDrill(actors, ball, reducedMotion ? 0 : t, { x: 0, z: 0 }, hour, weatherName, youth ? { x: youth.x, z: youth.z } : null);
     }
     if (!replayPlaying) {
       actors.forEach((actor, i) => {
