@@ -54,6 +54,9 @@ export function createSimulation(options = {}) {
       tuitionFee: options.tuitionFee ?? 1200,
       scholarships: options.scholarships ?? 5,
       theme: options.theme || "Scandinavian",
+      location: options.location || "rural-trondheim",
+      layout: options.layout || "automatic",
+      constructionMode: options.constructionMode || "automatic",
     },
     manager: {
       id: "mgr_000001",

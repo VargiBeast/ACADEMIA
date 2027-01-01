@@ -10,10 +10,11 @@ export {
 } from "./engine.js";
 
 export { createPlayer } from "./player.js";
+export { createTestimonialMatch } from "./careers.js";
 export { generateApplicants, acceptApplicant, runAutoAdmissions } from "./recruitment.js";
 export { simulateMatch } from "./match.js";
 export { evaluateTransfer, calculatePlayerValuation } from "./economy.js";
-export { generateCompetition, recordCompetitionResult } from "./competitions.js";
+export { generateCompetition, recordCompetitionResult, advanceKnockoutRound, simulatePenaltyCompetition, getPromotionRelegation } from "./competitions.js";
 export { generateEvents, resolveEvent } from "./events.js";
 export { getPlayerDevelopment, improveScoutingKnowledge } from "./development.js";
 

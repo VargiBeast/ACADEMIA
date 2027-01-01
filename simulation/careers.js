@@ -6,7 +6,7 @@ import { getCountry } from "../data/football/countries.js";
 import { RARITY_TIERS } from "../data/football/presets.js";
 import { classifyRarity } from "./attributes.js";
 import { calculatePlayerValuation } from "./economy.js";
-import { clamp, nextStableId } from "./rng.js";
+import { clamp, createRng, nextStableId } from "./rng.js";
 
 const POST_CAREER_ROLES = [
   "coach",
@@ -272,4 +272,50 @@ export function simulateGraduateSeason(state, rng) {
   }
 
   return summaries;
+}
+
+export function createTestimonialMatch(state, graduateId, rngOpt) {
+  const grad = state.graduates.find((g) => g.id === graduateId);
+  if (!grad) return { ok: false, reason: "graduate_not_found" };
+  if (grad.testimonialPlayed) return { ok: false, reason: "testimonial_already_played" };
+
+  const rng = rngOpt || createRng(state.rng || state.seed || 999);
+  const attendance = clamp(
+    Math.round(800 + (state.academy.reputation || 20) * 65 + (grad.career.peakAbility || 70) * 35 + (grad.career.trophies || 0) * 900),
+    500,
+    45000
+  );
+  const ticketPrice = Math.round(14 * (state.finances.inflationIndex || 1));
+  const revenue = Math.round(attendance * ticketPrice * 0.45);
+  const homeGoals = rng.int(2, 5);
+  const awayGoals = rng.int(1, 4);
+
+  grad.testimonialPlayed = true;
+  grad.academyRelationship = clamp((grad.academyRelationship ?? 50) + 18, 0, 100);
+  state.relationships.graduateRelations[grad.id] = grad.academyRelationship;
+  state.academy.reputation = clamp((state.academy.reputation || 20) + 2, 1, 100);
+
+  state.finances.balance += revenue;
+  state.finances.seasonIncome += revenue;
+  state.finances.ledger.push({
+    date: state.date,
+    type: "testimonial",
+    amount: revenue,
+    note: `Testimonial match for ${grad.name} (${attendance} spectators)`,
+  });
+  grad.academyHistory.push({
+    season: state.season,
+    event: "testimonial",
+    detail: `Honored with testimonial match (${homeGoals}-${awayGoals}, ${attendance} fans)`,
+  });
+
+  if (!rngOpt) state.rng = rng.snapshot();
+  return {
+    ok: true,
+    graduateId: grad.id,
+    graduateName: grad.name,
+    attendance,
+    revenue,
+    score: { home: homeGoals, away: awayGoals },
+  };
 }

@@ -1,6 +1,6 @@
 // /tests/simulation/competitions.test.mjs
 import assert from "node:assert/strict";
-import { generateCompetition, recordCompetitionResult } from "../../simulation/index.js";
+import { generateCompetition, recordCompetitionResult, advanceKnockoutRound, simulatePenaltyCompetition, getPromotionRelegation } from "../../simulation/index.js";
 
 export function run() {
   const league = generateCompetition({
@@ -28,4 +28,26 @@ export function run() {
   const wc = generateCompetition({ seed: 5051, type: "academy_world_cup", participantCount: 16 });
   assert.equal(wc.teams.length, 16);
   assert.equal(wc.format, "group_and_knockout");
+
+  // Promotion & relegation
+  const pr = getPromotionRelegation(league);
+  assert.equal(pr.promoted.length, 2);
+  assert.equal(pr.relegated.length, 2);
+
+  // Knockout multi-round bracket progression
+  const ko = generateCompetition({ seed: 5052, type: "knockout", participantCount: 4 });
+  assert.equal(ko.fixtures.length, 2);
+  for (const fx of ko.fixtures) recordCompetitionResult(ko, fx.id, 3, 1);
+  advanceKnockoutRound(ko);
+  assert.equal(ko.fixtures.length, 3, "Semifinals should advance to Final");
+  const finalFx = ko.fixtures[2];
+  recordCompetitionResult(ko, finalFx.id, 2, 0);
+  advanceKnockoutRound(ko);
+  assert.equal(ko.status, "completed");
+  assert.equal(ko.championId, finalFx.homeId);
+
+  // Penalty competition
+  const pen = simulatePenaltyCompetition({ id: "a", name: "Academy", reputation: 60 }, { id: "b", name: "Rival", reputation: 55 });
+  assert.ok(pen.winner === "home" || pen.winner === "away");
+  assert.ok(pen.kicks.length >= 3);
 }

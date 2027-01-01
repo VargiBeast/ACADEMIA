@@ -194,10 +194,95 @@ export function recordCompetitionResult(competition, fixtureId, homeGoals, awayG
     b.points - a.points || b.goalDiff - a.goalDiff || b.goalsFor - a.goalsFor || a.teamName.localeCompare(b.teamName)
   );
 
-  if (competition.fixtures.every((f) => f.played)) {
+  if (competition.format !== "knockout" && competition.fixtures.every((f) => f.played)) {
     competition.status = "completed";
     competition.championId = competition.standings[0]?.teamId || null;
   }
 
   return competition;
+}
+
+export function advanceKnockoutRound(competition, rngOpt) {
+  if (!competition || competition.status === "completed") return competition;
+  const rng = rngOpt || createRng(competition.id || 8801);
+  const maxRound = Math.max(0, ...competition.fixtures.map((f) => f.round || 1));
+  const roundFixtures = competition.fixtures.filter((f) => f.round === maxRound);
+  if (roundFixtures.length === 0 || !roundFixtures.every((f) => f.played)) {
+    return competition;
+  }
+
+  const winners = roundFixtures.map((fx) => {
+    const hg = fx.result?.home ?? 0;
+    const ag = fx.result?.away ?? 0;
+    if (hg > ag) return { id: fx.homeId, name: fx.homeName };
+    if (ag > hg) return { id: fx.awayId, name: fx.awayName };
+    // Tie-breaker via deterministic shootout if draw recorded in knockout
+    return rng.chance(0.5)
+      ? { id: fx.homeId, name: fx.homeName }
+      : { id: fx.awayId, name: fx.awayName };
+  });
+
+  if (winners.length <= 1) {
+    competition.status = "completed";
+    competition.championId = winners[0]?.id || null;
+    return competition;
+  }
+
+  const nextRound = maxRound + 1;
+  for (let i = 0; i < winners.length - 1; i += 2) {
+    competition.fixtures.push({
+      id: `${competition.id}_r${nextRound}_m${i / 2 + 1}`,
+      competitionId: competition.id,
+      round: nextRound,
+      knockout: true,
+      homeId: winners[i].id,
+      awayId: winners[i + 1].id,
+      homeName: winners[i].name,
+      awayName: winners[i + 1].name,
+      played: false,
+      result: null,
+    });
+  }
+  return competition;
+}
+
+export function simulatePenaltyCompetition(homeTeam, awayTeam, rngOpt) {
+  const rng = rngOpt || createRng(`${homeTeam?.id || "h"}_${awayTeam?.id || "a"}`);
+  let home = 0;
+  let away = 0;
+  const kicks = [];
+  for (let round = 1; round <= 5 || home === away; round++) {
+    const hRate = clamp(0.72 + ((homeTeam?.reputation ?? 50) - 50) * 0.002, 0.6, 0.88);
+    const aRate = clamp(0.72 + ((awayTeam?.reputation ?? 50) - 50) * 0.002, 0.6, 0.88);
+    const hScored = rng.chance(hRate);
+    const aScored = rng.chance(aRate);
+    if (hScored) home++;
+    if (aScored) away++;
+    kicks.push({ round, homeScored: hScored, awayScored: aScored });
+    if (round >= 5 && home !== away) break;
+    if (round < 5 && Math.abs(home - away) > 5 - round) break;
+    if (round >= 20) { home++; break; }
+  }
+  return {
+    type: "penalty_competition",
+    homeTeam: homeTeam?.name || "Home",
+    awayTeam: awayTeam?.name || "Away",
+    score: { home, away },
+    winner: home > away ? "home" : "away",
+    winnerId: home > away ? (homeTeam?.id || "home") : (awayTeam?.id || "away"),
+    kicks,
+  };
+}
+
+export function getPromotionRelegation(competition) {
+  if (!competition || competition.format !== "league") {
+    return { promoted: [], relegated: [] };
+  }
+  const rows = competition.standings || [];
+  const promoN = Math.min(competition.promotionSlots || 0, Math.floor(rows.length / 2));
+  const relegN = Math.min(competition.relegationSlots || 0, Math.floor(rows.length / 2));
+  return {
+    promoted: rows.slice(0, promoN).map((r) => r.teamId),
+    relegated: relegN > 0 ? rows.slice(-relegN).map((r) => r.teamId) : [],
+  };
 }
