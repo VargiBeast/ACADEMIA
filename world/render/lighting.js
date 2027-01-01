@@ -28,13 +28,13 @@ export function createLighting(THREE, scene, quality) {
       const t = ((hour % 24) + 24) % 24;
       const night = t < 6.2 || t > 19.6;
       const dusk = t >= 17.5 && t <= 19.6;
-      sun.intensity = night ? 0.16 : dusk ? 0.55 : 1.15;
-      hemi.intensity = night ? 0.38 : 0.85;
+      sun.intensity = night ? 0.22 : dusk ? 0.55 : 1.15;
+      hemi.intensity = night ? 0.5 : 0.85;
       sun.color.set(dusk ? "#ffb070" : night ? "#8aa0c8" : "#fff1c9");
       const angle = ((t - 6) / 12) * Math.PI;
       sun.position.set(Math.cos(angle) * 70, Math.max(8, Math.sin(angle) * 80), 24);
       floods.forEach((spot, i) => {
-        spot.intensity = nightLights && night ? 2.4 : 0;
+        spot.intensity = nightLights && night ? 3.4 : 0;
         const x = i % 2 === 0 ? -36 : 36;
         const z = i < 2 ? -26 : 26;
         spot.position.set(x, 15.5, z);

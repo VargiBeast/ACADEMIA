@@ -149,6 +149,8 @@ try {
   await screenshot(cdp, "night-desktop");
   const nightLog = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
   check("night match control works", /Night match/.test(nightLog), nightLog);
+  await evaluate(cdp, `document.querySelector('#hour').value = 16.5; document.querySelector('#hour').dispatchEvent(new Event('input'));`);
+  await delay(400);
 
   await evaluate(cdp, `document.querySelector('#construction').value='custom'; document.querySelector('#construction').dispatchEvent(new Event('change')); document.querySelector('#startPlace').click();`);
   const placing = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
