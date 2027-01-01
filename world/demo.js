@@ -208,6 +208,8 @@ document.querySelector("#startPlace").addEventListener("click", () => {
   world.setConstructionMode("custom");
   document.querySelector("#construction").value = "custom";
   world.beginPlacement?.(placeType.value);
+  const status = document.querySelector("#placeStatus");
+  if (status) status.textContent = `Placing ${placeType.value}. Click a free plot, R to rotate, Esc to cancel.`;
   log(`Placing ${placeType.value}. Click the campus to confirm.`);
 });
 document.querySelector("#moveBuild").addEventListener("click", () => {

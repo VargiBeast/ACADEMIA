@@ -600,6 +600,8 @@ export async function createRuntime(THREE, container, options = {}) {
     cancelPlacement() {
       cancelPlacement(placement);
       ghost.visible = false;
+      canvas.dataset.placing = "0";
+      refreshGhost();
     },
     removeSelected() {
       if (!construction.selectedId) return { ok: false, reasons: ["missing"] };
