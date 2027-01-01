@@ -1,0 +1,29 @@
+export function createVisitors(THREE, stage) {
+  const group = new THREE.Group();
+  group.name = "visitors";
+  const people = [];
+  if (stage < 5) return { group, update() {}, dispose() {} };
+  const count = Math.min(18, 4 + Math.floor(stage / 2));
+  for (let i = 0; i < count; i++) {
+    const person = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 1.15, 0.28),
+      new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? "#f0c14a" : i % 2 ? "#d9dde0" : "#c44536" }),
+    );
+    body.position.y = 0.7;
+    person.add(body);
+    group.add(person);
+    people.push({ mesh: person, phase: i * 0.7, lane: i % 2 === 0 ? 1 : -1 });
+  }
+  return {
+    group,
+    update(dt, reducedMotion) {
+      people.forEach((person) => {
+        if (!reducedMotion) person.phase += dt * 0.35;
+        person.mesh.position.set(Math.sin(person.phase) * 34, 0, person.lane * 31);
+        person.mesh.rotation.y = person.phase;
+      });
+    },
+    dispose() {},
+  };
+}

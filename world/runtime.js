@@ -25,6 +25,7 @@ import { createCameraController } from "./render/camera-controller.js";
 import { resolveLook } from "./logic/themes.js";
 import { createCrowd } from "./render/crowd.js";
 import { createVehicles } from "./render/vehicles.js";
+import { createVisitors } from "./render/visitors.js";
 
 function hintsFromWindow() {
   return {
@@ -108,7 +109,8 @@ export async function createRuntime(THREE, container, options = {}) {
   scene.add(ball);
   let crowd = createCrowd(THREE, 0, false);
   let vehicles = createVehicles(THREE, 1);
-  scene.add(crowd.group, vehicles.group);
+  let visitors = createVisitors(THREE, 1);
+  scene.add(crowd.group, vehicles.group, visitors.group);
 
   const controls = createCameraController(THREE, camera, canvas, () => snapshot.buildings);
   const raycaster = new THREE.Raycaster();
@@ -169,7 +171,9 @@ export async function createRuntime(THREE, container, options = {}) {
     crowd.dispose?.();
     crowd = createCrowd(THREE, stage.id >= 14 ? Math.min(80, 16 + stage.activity) : stage.id >= 7 ? 12 : 0, night);
     vehicles = createVehicles(THREE, stage.id);
-    scene.add(crowd.group, vehicles.group);
+    scene.remove(visitors.group);
+    visitors = createVisitors(THREE, stage.id);
+    scene.add(crowd.group, vehicles.group, visitors.group);
     snapshot.staff.slice(0, 5).forEach((member, i) => {
       const actor = createFootballer(
         THREE,
@@ -292,6 +296,7 @@ export async function createRuntime(THREE, container, options = {}) {
     weather.update(dt, reducedMotion);
     crowd.update(dt, reducedMotion);
     vehicles.update(dt, reducedMotion);
+    visitors.update(dt, reducedMotion);
     if (replayPlaying && replay) {
       replayProgress = Math.min(1, replayProgress + dt / Math.max(8, replay.durationMinutes * 0.18));
       const frame = sampleReplay(replay, replayProgress);

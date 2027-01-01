@@ -93,7 +93,14 @@ document.querySelector("#hour").addEventListener("input", (e) => world.setTimeOf
 document.querySelector("#weather").addEventListener("change", (e) => world.setWeather(e.target.value));
 document.querySelector("#quality").addEventListener("change", (e) => world.setQuality(e.target.value));
 document.querySelector("#theme").addEventListener("change", (e) => world.setTheme(e.target.value));
-document.querySelector("#location").addEventListener("change", () => world.setState(snapshotFor(stageInput.value)));
+document.querySelector("#location").addEventListener("change", async () => {
+  const { resolveLook } = await import("./logic/themes.js");
+  const look = resolveLook(document.querySelector("#theme").value, document.querySelector("#location").value);
+  document.querySelector("#weather").value = look.weatherBias || "clear";
+  world.setState(snapshotFor(stageInput.value));
+  world.setWeather(look.weatherBias || "clear");
+  log(`Location weather: ${look.weatherBias}`);
+});
 document.querySelector("#construction").addEventListener("change", (e) => {
   world.setConstructionMode(e.target.value);
   if (e.target.value === "assisted") {
