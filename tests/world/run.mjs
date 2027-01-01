@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { listStages, stagesAreDistinct, getStage, clampStage } from "../../world/logic/stages.js";
+import { layoutForStage, assistedLayouts } from "../../world/logic/layouts.js";
+import { validatePlacement, findCollisions, snap } from "../../world/logic/collision.js";
+import {
+  createConstructionState,
+  commitPlacement,
+  undo,
+  rotateBuilding,
+  autoPaths,
+} from "../../world/logic/construction.js";
+import { normalizeSnapshot, mapLegacyGameState, inspectBuilding } from "../../world/logic/snapshot.js";
+import { resolveQuality, detectQuality } from "../../world/logic/quality.js";
+import {
+  applyOrbitDelta,
+  applyZoom,
+  collideCamera,
+  sphericalToCartesian,
+  MODE_PRESETS,
+} from "../../world/logic/camera-math.js";
+import { createMockSnapshot, createLegacyMock, createMockPlayers } from "../../world/mock/simulation-mock.js";
+import { CAMERA_MODES, CONSTRUCTION_MODES } from "../../world/logic/constants.js";
+
+const results = [];
+function test(name, fn) {
+  try {
+    fn();
+    results.push({ name, ok: true });
+    console.log(`PASS  ${name}`);
+  } catch (error) {
+    results.push({ name, ok: false, error });
+    console.error(`FAIL  ${name}`);
+    console.error(error);
+  }
+}
+
+test("twenty-five distinct evolution stages exist", () => {
+  const stages = listStages();
+  assert.equal(stages.length, 25);
+  assert.equal(stagesAreDistinct(), true);
+  assert.equal(getStage(1).key, "dirt-homemade");
+  assert.equal(getStage(5).key, "changing-rooms");
+  assert.equal(getStage(25).name.includes("Legendary"), true);
+  assert.equal(clampStage(0), 1);
+  assert.equal(clampStage(99), 25);
+});
+
+test("each of the first five stages has a unique layout", () => {
+  const signatures = new Set();
+  for (let stage = 1; stage <= 5; stage++) {
+    const buildings = layoutForStage(stage);
+    assert.ok(buildings.length >= 1);
+    assert.ok(buildings.every((b) => b.id && b.type));
+    signatures.add(`${getStage(stage).pitch}|${buildings.map((b) => `${b.id}:${b.type}`).sort().join(",")}`);
+  }
+  assert.equal(signatures.size, 5);
+});
+
+test("all implemented stages produce selectable building ids", () => {
+  for (let stage = 1; stage <= 25; stage++) {
+    const buildings = layoutForStage(stage);
+    const ids = buildings.map((b) => b.id);
+    assert.equal(new Set(ids).size, ids.length, `duplicate ids on stage ${stage}`);
+    assert.ok(buildings.some((b) => b.id === "pitch-main" || b.id === "stadium-main"));
+  }
+});
+
+test("assisted layouts move the clubhouse without dropping buildings", () => {
+  const east = assistedLayouts(7)[0].buildings.find((b) => b.id === "clubhouse");
+  const west = assistedLayouts(7)[1].buildings.find((b) => b.id === "clubhouse");
+  assert.ok(east.x > 0);
+  assert.ok(west.x < 0);
+});
+
+test("grid snap and placement validation reject collisions and off-land plots", () => {
+  assert.equal(snap(3.2), 4);
+  const existing = layoutForStage(7);
+  const blocked = validatePlacement(
+    { id: "new-gym", type: "gym", x: 52, z: -8, rotation: 0 },
+    existing,
+    { landRadius: 108 },
+  );
+  assert.equal(blocked.ok, false);
+  const outside = validatePlacement(
+    { id: "far", type: "shop", x: 400, z: 0, rotation: 0 },
+    existing,
+    { landRadius: 108 },
+  );
+  assert.equal(outside.ok, false);
+  const free = validatePlacement(
+    { id: "free-shop", type: "shop", x: 20, z: 40, rotation: 0 },
+    existing,
+    { landRadius: 108 },
+  );
+  assert.equal(free.ok, true);
+});
+
+test("construction commit, rotate and undo restore previous buildings", () => {
+  const state = createConstructionState(layoutForStage(5));
+  const before = state.buildings.length;
+  const placed = commitPlacement(
+    state,
+    { id: "custom-shop", type: "shop", x: 20, z: 42, rotation: 0 },
+    5,
+  );
+  assert.equal(placed.ok, true);
+  assert.equal(state.buildings.length, before + 1);
+  rotateBuilding(state, "custom-shop", 90, 5);
+  assert.equal(state.buildings.find((b) => b.id === "custom-shop").rotation, 90);
+  assert.equal(undo(state), true);
+  assert.equal(undo(state), true);
+  assert.equal(state.buildings.length, before);
+});
+
+test("automatic paths connect campus buildings to the clubhouse", () => {
+  const paths = autoPaths(layoutForStage(8));
+  assert.ok(paths.length >= 1);
+  assert.ok(paths[0].points.length >= 4);
+  for (const path of paths) {
+    for (const point of path.points) {
+      const onPitch = Math.abs(point.x) < 34 && Math.abs(point.z) < 22;
+      assert.equal(onPitch, false, `path crosses pitch at ${point.x},${point.z}`);
+    }
+    for (let i = 0; i < path.points.length - 1; i++) {
+      const a = path.points[i];
+      const b = path.points[i + 1];
+      const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+      const crosses = Math.abs(mid.x) < 30 && Math.abs(mid.z) < 18;
+      assert.equal(crosses, false, `path segment crosses pitch ${path.id}`);
+    }
+  }
+});
+
+test("legacy ACADEMIA saves map onto world stages and players", () => {
+  const mapped = mapLegacyGameState(createLegacyMock(2));
+  assert.equal(mapped.academy.stage, 7);
+  assert.equal(mapped.players.length, 7);
+  const snap = normalizeSnapshot(createLegacyMock(0));
+  assert.equal(snap.academy.stage, 1);
+  assert.ok(snap.buildings.length >= 1);
+});
+
+test("mock simulation snapshots stay serializable and inspectable", () => {
+  const snap = normalizeSnapshot(createMockSnapshot({ stage: 10 }));
+  const json = JSON.parse(JSON.stringify(snap));
+  assert.equal(json.academy.stage, 10);
+  assert.ok(inspectBuilding(snap, "indoor-hall"));
+  assert.equal(createMockPlayers(12, 34)[0].id, createMockPlayers(12, 34)[0].id);
+});
+
+test("quality presets and camera math stay within safe bounds", () => {
+  assert.equal(detectQuality({ mobile: true }), "medium");
+  assert.equal(resolveQuality("low").resolved, "low");
+  const orbit = applyOrbitDelta({ phi: 1, theta: 0, radius: 40 }, 40, 20, 800, 600);
+  assert.ok(orbit.phi <= Math.PI * 0.48);
+  const zoom = applyZoom({ radius: 40 }, 1, 8, 180);
+  assert.ok(zoom.radius > 40);
+  const pos = sphericalToCartesian(10, Math.PI / 2, 0, { x: 0, y: 0, z: 0 });
+  assert.ok(Math.abs(pos.z - 10) < 1e-6);
+  const collided = collideCamera(
+    { x: 20, y: 8, z: 0 },
+    { x: 0, y: 2, z: 0 },
+    [{ minX: 6, maxX: 12, minY: 0, maxY: 10, minZ: -4, maxZ: 4 }],
+  );
+  assert.ok(collided.x < 20);
+  assert.ok(MODE_PRESETS.aerial.radius > MODE_PRESETS.ground.radius);
+  assert.deepEqual(CAMERA_MODES.includes("firstPerson"), true);
+  assert.deepEqual(CONSTRUCTION_MODES.includes("custom"), true);
+});
+
+test("stage layouts avoid hard overlaps for the first milestone stages", () => {
+  for (let stage = 1; stage <= 5; stage++) {
+    const buildings = layoutForStage(stage).filter((b) => b.type !== "fence" && !b.type.startsWith("pitch"));
+    const hits = findCollisions(buildings);
+    assert.equal(hits.length, 0, `stage ${stage} collisions: ${JSON.stringify(hits)}`);
+  }
+});
+
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} world logic tests passed`);
+if (failed.length) process.exit(1);

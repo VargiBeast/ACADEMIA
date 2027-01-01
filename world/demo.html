@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ACADEMIA · 3D Academy Demo</title>
+    <link rel="stylesheet" href="./demo.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <p class="label">GROK 1 · World engine</p>
+        <h1>ACADEMIA 3D campus</h1>
+      </div>
+      <a href="../index.html">Back to game</a>
+    </header>
+    <main>
+      <section id="viewport" aria-label="3D academy viewport"></section>
+      <aside>
+        <label>Evolution stage
+          <input id="stage" type="range" min="1" max="25" value="1" />
+        </label>
+        <p id="stageName">1. Dirt pitch with homemade goals</p>
+        <div class="row" id="cameras"></div>
+        <label>Time of day
+          <input id="hour" type="range" min="0" max="23" step="0.5" value="16.5" />
+        </label>
+        <label>Weather
+          <select id="weather">
+            <option>clear</option>
+            <option>cloudy</option>
+            <option>rain</option>
+            <option>snow</option>
+            <option>wind</option>
+          </select>
+        </label>
+        <label>Quality
+          <select id="quality">
+            <option>auto</option>
+            <option>low</option>
+            <option>medium</option>
+            <option>high</option>
+          </select>
+        </label>
+        <label>Construction
+          <select id="construction">
+            <option>automatic</option>
+            <option>assisted</option>
+            <option>custom</option>
+          </select>
+        </label>
+        <div class="row">
+          <button id="resetCam" type="button">Reset camera</button>
+          <button id="cinematic" type="button">Cinematic</button>
+          <button id="upgrade" type="button">Preview next stage</button>
+        </div>
+        <p id="status">Loading world…</p>
+        <ol id="events"></ol>
+      </aside>
+    </main>
+    <script type="module" src="./demo.js"></script>
+  </body>
+</html>
