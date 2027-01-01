@@ -86,6 +86,7 @@ export async function createRuntime(THREE, container, options = {}) {
     qualityInfo.preset.treeCount,
     snapshot.stageInfo.landRadius,
     reducedMotion,
+    look,
   );
   scene.add(vegetation.group);
   const weather = createWeather(THREE, qualityInfo.preset.weatherParticles);
@@ -375,8 +376,11 @@ export async function createRuntime(THREE, container, options = {}) {
       theme = nextTheme;
       snapshot.academy.theme = nextTheme;
       scene.remove(terrain.group);
-      terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, resolveLook(theme, snapshot.academy.location));
-      scene.add(terrain.group);
+      scene.remove(vegetation.group);
+      const nextLook = resolveLook(theme, snapshot.academy.location);
+      terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, nextLook);
+      vegetation = createVegetation(THREE, qualityInfo.preset.treeCount, snapshot.stageInfo.landRadius, reducedMotion, nextLook);
+      scene.add(terrain.group, vegetation.group);
       rebuild();
     },
     setWeather(nextWeather) {

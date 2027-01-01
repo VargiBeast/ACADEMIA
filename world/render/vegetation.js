@@ -1,12 +1,20 @@
-export function createVegetation(THREE, count, landRadius, reducedMotion) {
+export function createVegetation(THREE, count, landRadius, reducedMotion, look = {}) {
   const group = new THREE.Group();
   group.name = "vegetation";
   const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 2.2, 5);
   const pineGeo = new THREE.ConeGeometry(1.5, 4.2, 6);
   const birchGeo = new THREE.SphereGeometry(1.35, 6, 5);
   const trunkMat = new THREE.MeshStandardMaterial({ color: "#5a3b24", roughness: 0.9 });
-  const pineMat = new THREE.MeshStandardMaterial({ color: "#1f5a32", roughness: 0.85, flatShading: true });
-  const birchMat = new THREE.MeshStandardMaterial({ color: "#6aa34a", roughness: 0.8, flatShading: true });
+  const pineMat = new THREE.MeshStandardMaterial({
+    color: look.theme === "mediterranean" || look.theme === "middleEasternLuxury" ? "#6b8f3a" : "#1f5a32",
+    roughness: 0.85,
+    flatShading: true,
+  });
+  const birchMat = new THREE.MeshStandardMaterial({
+    color: look.theme === "japanese" ? "#d98aa0" : look.theme === "brazilian" ? "#3fbf55" : "#6aa34a",
+    roughness: 0.8,
+    flatShading: true,
+  });
 
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
   const pines = new THREE.InstancedMesh(pineGeo, pineMat, count);
