@@ -23,7 +23,8 @@ export function createWeather(THREE, count) {
       mode = weather || "clear";
       points.visible = mode === "rain" || mode === "snow" || mode === "wind";
       material.color.set(mode === "snow" ? "#f4f7fb" : mode === "wind" ? "#d9e2c8" : "#9eb6c9");
-      material.size = mode === "snow" ? 0.28 : mode === "wind" ? 0.08 : 0.12;
+      material.size = mode === "snow" ? 0.34 : mode === "wind" ? 0.1 : 0.2;
+      material.opacity = mode === "rain" ? 0.9 : 0.75;
     },
     update(dt, reducedMotion) {
       if (!points.visible || reducedMotion) return;
