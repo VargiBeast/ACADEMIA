@@ -10,7 +10,7 @@ Open `/world/demo.html` from a static server or GitHub Pages:
 - Production: `https://vargibeast.github.io/ACADEMIA/world/demo.html`
 - The live game header includes a small `3D campus` link to this demo.
 
-The demo loads GROK 2 through `createSimulation` and `simulateMatch` when `/simulation/` is present, and falls back to the local mock only if that import fails.
+The demo loads GROK 2 through `createSimulation` and `simulateMatch` when `/simulation/` is present, and falls back to the local mock only if that import fails. Keep overlay UI such as the score HUD outside the world container: `createWorld` clears that container when it mounts the canvas.
 
 ## Public API
 

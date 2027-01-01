@@ -279,6 +279,8 @@ export async function createRuntime(THREE, container, options = {}) {
   canvas.addEventListener("pointerup", pick);
   canvas.addEventListener("pointermove", onPointerMovePlace);
   window.addEventListener("resize", resize);
+  const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(() => resize()) : null;
+  resizeObserver?.observe(container);
   const onVisibility = () => {
     paused = document.hidden;
   };
@@ -317,7 +319,11 @@ export async function createRuntime(THREE, container, options = {}) {
       replayProgress = Math.min(1, replayProgress + dt / Math.max(8, replay.durationMinutes * 0.18));
       const frame = sampleReplay(replay, replayProgress);
       if (frame) {
-        options.onReplayFrame?.(frame, replay);
+        try {
+          options.onReplayFrame?.(frame, replay);
+        } catch (error) {
+          options.onError?.(error);
+        }
         ball.position.set(frame.x, 0.35, frame.z);
         const actor = actors.find((a) => a.player.id === frame.playerId) || actors.find((a) => a.player.role !== "STAFF");
         if (actor) {
@@ -412,6 +418,7 @@ export async function createRuntime(THREE, container, options = {}) {
       canvas.removeEventListener("pointerup", pick);
       canvas.removeEventListener("pointermove", onPointerMovePlace);
       window.removeEventListener("resize", resize);
+      resizeObserver?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("keydown", onKeyPlace);
       controls.dispose();

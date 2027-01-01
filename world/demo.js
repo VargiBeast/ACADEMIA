@@ -67,6 +67,7 @@ const world = await createWorld(viewport, {
   },
   onReplayFrame(frame, replay) {
     const hud = document.querySelector("#hud");
+    if (!hud) return;
     hud.hidden = false;
     hud.textContent = `${replay.homeName} ${replay.score.home}–${replay.score.away} ${replay.awayName} · ${frame.label}`;
   },

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, statSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 
 const BASE = process.env.WORLD_BASE || "http://127.0.0.1:8080";
@@ -159,6 +159,13 @@ try {
   await delay(1200);
   const scoreline = await evaluate(cdp, "document.querySelector('#scoreline')?.textContent || ''");
   check("match replay uses live simulation", /simulation/.test(scoreline), scoreline);
+  await delay(800);
+  const hud = await evaluate(cdp, "document.querySelector('#hud')?.outerHTML || 'missing'");
+  check("replay HUD shows the live score", /Academy|Trondheim|Save|GOAL/.test(hud), hud);
+  const exceptions = cdp.events
+    .filter((e) => e.method === "Runtime.exceptionThrown")
+    .map((e) => e.params.exceptionDetails?.exception?.description || e.params.exceptionDetails?.text || "exception");
+  check("no page exceptions during demo flow", exceptions.length === 0, exceptions.slice(0, 3).join(" | "));
   await screenshot(cdp, "match-replay-desktop");
 
   await evaluate(cdp, `[...document.querySelectorAll('#cameras button')].find(b => b.textContent==='aerial').click()`);
@@ -173,10 +180,15 @@ try {
     deviceScaleFactor: 2,
     mobile: true,
   });
+  await delay(800);
+  await evaluate(cdp, `window.dispatchEvent(new Event('resize'))`);
   await delay(400);
-  await screenshot(cdp, "stage-14-mobile");
+  const mobileShot = await screenshot(cdp, "stage-14-mobile");
+  check("mobile screenshot is not a blank frame", statSync(mobileShot).size > 40000, String(statSync(mobileShot).size));
   const mobileWidth = await evaluate(cdp, "document.querySelector('#viewport').clientWidth");
   check("mobile viewport width", mobileWidth > 300, String(mobileWidth));
+  const canvasBox = await evaluate(cdp, `(() => { const c = document.querySelector('#viewport canvas'); return c ? { w: c.clientWidth, h: c.clientHeight } : null; })()`);
+  check("mobile canvas fills viewport", canvasBox && canvasBox.w > 300 && canvasBox.h > 200, JSON.stringify(canvasBox));
 
   const index = await fetch(`${BASE}/`);
   const indexHtml = await index.text();
