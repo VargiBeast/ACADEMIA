@@ -57,6 +57,7 @@ export async function createRuntime(THREE, container, options = {}) {
   let replayPlaying = false;
   let replayPaused = false;
   let replaySpeed = 1;
+  let crowdCheer = 0;
 
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none;";
@@ -371,7 +372,8 @@ export async function createRuntime(THREE, container, options = {}) {
     sky.update(dt, reducedMotion);
     vegetation.update(dt, weatherName === "wind", reducedMotion);
     weather.update(dt, reducedMotion);
-    crowd.update(dt, reducedMotion);
+    crowdCheer = Math.max(0, crowdCheer - dt);
+    crowd.update(dt, reducedMotion, crowdCheer > 0);
     vehicles.update(dt, reducedMotion);
     visitors.update(dt, reducedMotion);
     if (replayPlaying && replay && !replayPaused) {
@@ -384,6 +386,7 @@ export async function createRuntime(THREE, container, options = {}) {
           options.onError?.(error);
         }
         ball.position.set(frame.x, 0.35, frame.z);
+        if (frame.type === "goal" || frame.type === "penalty_goal") crowdCheer = 1.6;
         if (controls.state.mode === "cinematic") {
           controls.state.desiredTarget.set(frame.x, 2.2, frame.z);
         }

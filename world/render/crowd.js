@@ -28,10 +28,10 @@ export function createCrowd(THREE, count, night) {
   let t = 0;
   return {
     group,
-    update(dt, reducedMotion) {
+    update(dt, reducedMotion, cheer = false) {
       if (reducedMotion) return;
       t += dt;
-      mesh.position.y = Math.sin(t * 2.2) * 0.04;
+      mesh.position.y = Math.sin(t * (cheer ? 6 : 2.2)) * (cheer ? 0.18 : 0.04);
       mesh.rotation.y = Math.sin(t * 0.7) * 0.01;
     },
     dispose() {
