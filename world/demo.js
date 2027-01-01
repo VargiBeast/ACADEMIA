@@ -61,6 +61,10 @@ const world = await createWorld(viewport, {
     log(`Building selected: ${id}`);
   },
   onPlayerSelect(id) {
+    const snap = world.getSnapshot?.();
+    const player = snap?.players?.find((p) => p.id === id);
+    const inspect = document.querySelector("#inspect");
+    if (inspect) inspect.textContent = player ? `${player.name} · ${player.role}` : `Player ${id}`;
     log(`Player selected: ${id}`);
   },
   onUpgradeRequest(id) {

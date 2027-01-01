@@ -384,11 +384,18 @@ export async function createRuntime(THREE, container, options = {}) {
         }
         ensureReplayCast();
         const actor = actors.find((a) => a.player.id === frame.playerId) || actors.find((a) => a.player.role !== "STAFF");
-        if (actor) {
-          actor.group.position.x = frame.x * 0.72;
-          actor.group.position.z = frame.z * 0.72;
-          actor.activity = frame.type === "goal" || frame.type === "penalty_goal" ? "shoot" : "pass";
-        }
+        const homePlayers = actors.filter((a) => a.player.role !== "STAFF");
+        homePlayers.forEach((home, i) => {
+          if (home === actor) {
+            home.group.position.x = frame.x * 0.72;
+            home.group.position.z = frame.z * 0.72;
+            home.activity = frame.type === "goal" || frame.type === "penalty_goal" ? "shoot" : "pass";
+            return;
+          }
+          home.group.position.x = frame.x * 0.38 + ((i % 4) - 1.5) * 3.4;
+          home.group.position.z = frame.z * 0.38 + (Math.floor(i / 4) - 1) * 3.6;
+          home.activity = "pass";
+        });
         replayActors.forEach((away, i) => {
           const spread = (i - 3) * 2.4;
           away.group.position.x = frame.team === "away" ? frame.x * 0.62 : -frame.x * 0.35 + 8;
