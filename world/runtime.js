@@ -3,6 +3,7 @@ import { resolveQuality } from "./logic/quality.js";
 import { normalizeSnapshot } from "./logic/snapshot.js";
 import { getStage } from "./logic/stages.js";
 import { createConstructionState, previewPlacement, commitPlacement, undo, redo, rotateBuilding, removeBuilding, autoPaths } from "./logic/construction.js";
+import { footprint } from "./logic/catalog.js";
 import {
   createPlacementSession,
   beginPlace,
@@ -258,8 +259,10 @@ export async function createRuntime(THREE, container, options = {}) {
       snapshot.academy.stage,
     );
     canvas.dataset.placing = "1";
+    const size = footprint(placement.type, placement.rotation);
+    ghost.scale.set(size.w / 8, size.h / 4, size.d / 8);
     ghost.visible = true;
-    ghost.position.set(placement.x, 2, placement.z);
+    ghost.position.set(placement.x, size.h / 2, placement.z);
     ghost.rotation.y = (placement.rotation * Math.PI) / 180;
     ghost.material.color.set(preview.ok ? "#c1f870" : "#e07070");
     options.onPlacementPreview?.(preview);
