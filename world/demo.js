@@ -140,6 +140,7 @@ document.querySelector("#night").addEventListener("click", () => {
 });
 
 function showRoutine() {
+  const weather = document.querySelector("#weather").value;
   const routine = world.getCampusRoutine?.() || "match";
   const labels = {
     fitness: "Morning fitness on the cones",
@@ -148,14 +149,21 @@ function showRoutine() {
     evening: "Evening recovery around the clubhouse",
   };
   const el = document.querySelector("#routine");
-  if (el) el.textContent = labels[routine] || routine;
+  if (!el) return;
+  el.textContent =
+    weather === "rain" || weather === "snow"
+      ? "Wet-weather session moved indoors"
+      : labels[routine] || routine;
 }
 showRoutine();
 document.querySelector("#hour").addEventListener("input", (e) => {
   world.setTimeOfDay(e.target.value);
   showRoutine();
 });
-document.querySelector("#weather").addEventListener("change", (e) => world.setWeather(e.target.value));
+document.querySelector("#weather").addEventListener("change", (e) => {
+  world.setWeather(e.target.value);
+  showRoutine();
+});
 document.querySelector("#quality").addEventListener("change", (e) => world.setQuality(e.target.value));
 document.querySelector("#lowPower").addEventListener("change", (e) => {
   world.setQuality(e.target.checked ? "low" : document.querySelector("#quality").value);
