@@ -160,6 +160,7 @@ test("mock simulation snapshots stay serializable and inspectable", () => {
 test("quality presets and camera math stay within safe bounds", () => {
   assert.equal(detectQuality({ mobile: true }), "medium");
   assert.equal(resolveQuality("low").resolved, "low");
+  assert.ok(resolveQuality("medium").preset.weatherParticles >= 300);
   const orbit = applyOrbitDelta({ phi: 1, theta: 0, radius: 40 }, 40, 20, 800, 600);
   assert.ok(orbit.phi <= Math.PI * 0.48);
   const zoom = applyZoom({ radius: 40 }, 1, 8, 180);
