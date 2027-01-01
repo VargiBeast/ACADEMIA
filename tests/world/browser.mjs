@@ -142,6 +142,16 @@ try {
   await delay(800);
   await screenshot(cdp, "stage-14-desktop");
 
+  await evaluate(cdp, `document.querySelector('#construction').value='custom'; document.querySelector('#construction').dispatchEvent(new Event('change')); document.querySelector('#startPlace').click();`);
+  const placing = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
+  check("custom placement can start", /Placing/.test(placing), placing);
+
+  await evaluate(cdp, `document.querySelector('#playMatch').click()`);
+  await delay(1200);
+  const scoreline = await evaluate(cdp, "document.querySelector('#scoreline')?.textContent || ''");
+  check("match replay uses live simulation", /simulation/.test(scoreline), scoreline);
+  await screenshot(cdp, "match-replay-desktop");
+
   await evaluate(cdp, `[...document.querySelectorAll('#cameras button')].find(b => b.textContent==='aerial').click()`);
   await delay(400);
   await evaluate(cdp, `document.querySelector('#resetCam').click()`);

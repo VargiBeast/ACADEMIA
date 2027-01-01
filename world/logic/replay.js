@@ -1,0 +1,73 @@
+/** Convert GROK 2 match events into a timed 3D replay. Pitch is 68 x 44 metres. */
+
+const PITCH_LENGTH = 68;
+const PITCH_WIDTH = 44;
+
+export function pitchFromShot(x = 50, y = 50, team = "home") {
+  const along = ((Number(x) || 50) / 100) * PITCH_LENGTH - PITCH_LENGTH / 2;
+  const across = ((Number(y) || 50) / 100) * PITCH_WIDTH - PITCH_WIDTH / 2;
+  return {
+    x: team === "away" ? -along : along,
+    z: across,
+  };
+}
+
+export function buildReplay(matchResult = {}) {
+  const events = Array.isArray(matchResult.events) ? matchResult.events : [];
+  const duration = Math.max(1, Number(matchResult.durationMinutes) || 70);
+  const frames = events
+    .filter((event) => event && event.type)
+    .map((event, index) => {
+      const point =
+        event.x != null || event.y != null
+          ? pitchFromShot(event.x, event.y, event.team)
+          : { x: 0, z: 0 };
+      return {
+        index,
+        minute: Number(event.minute) || 0,
+        t: (Number(event.minute) || 0) / duration,
+        type: event.type,
+        team: event.team || "home",
+        playerId: event.playerId || event.shooterId || null,
+        playerName: event.playerName || "",
+        x: point.x,
+        z: point.z,
+        label: describeEvent(event),
+      };
+    });
+  return {
+    id: matchResult.id || "replay",
+    score: matchResult.score || { home: 0, away: 0 },
+    homeName: matchResult.homeTeam?.name || "Academia",
+    awayName: matchResult.awayTeam?.name || "Opponent",
+    durationMinutes: duration,
+    frames,
+    goalCount: frames.filter((f) => f.type === "goal" || f.type === "penalty_goal").length,
+  };
+}
+
+export function describeEvent(event) {
+  if (!event) return "";
+  if (event.type === "goal" || event.type === "penalty_goal") {
+    return `${event.minute}' GOAL ${event.playerName || ""}`.trim();
+  }
+  if (event.type === "save") return `${event.minute}' Save ${event.playerName || ""}`.trim();
+  if (event.type === "yellow_card") return `${event.minute}' Yellow card ${event.playerName || ""}`.trim();
+  if (event.type === "red_card") return `${event.minute}' Red card ${event.playerName || ""}`.trim();
+  if (event.type === "substitution") {
+    return `${event.minute}' Sub ${event.playerInName || ""} for ${event.playerOutName || ""}`.trim();
+  }
+  if (event.type === "penalty_shootout") return `Penalties ${event.home}-${event.away}`;
+  return `${event.minute || 0}' ${event.type}`;
+}
+
+export function sampleReplay(replay, progress) {
+  if (!replay?.frames?.length) return null;
+  const t = Math.min(1, Math.max(0, progress));
+  let current = replay.frames[0];
+  for (const frame of replay.frames) {
+    if (frame.t <= t) current = frame;
+    else break;
+  }
+  return current;
+}

@@ -2,7 +2,17 @@ import { CAMERA_MODES, CONSTRUCTION_MODES } from "./logic/constants.js";
 import { resolveQuality } from "./logic/quality.js";
 import { normalizeSnapshot } from "./logic/snapshot.js";
 import { getStage } from "./logic/stages.js";
-import { createConstructionState, previewPlacement, commitPlacement, undo, autoPaths } from "./logic/construction.js";
+import { createConstructionState, previewPlacement, commitPlacement, undo, redo, rotateBuilding, removeBuilding, autoPaths } from "./logic/construction.js";
+import {
+  createPlacementSession,
+  beginPlace,
+  beginMove,
+  updateGhost,
+  rotateGhost,
+  cancelPlacement,
+  candidateFromSession,
+} from "./logic/placement.js";
+import { sampleReplay } from "./logic/replay.js";
 import { createTextureFactory } from "./render/textures.js";
 import { createSky } from "./render/sky.js";
 import { createTerrain, createPath } from "./render/terrain.js";
@@ -37,6 +47,10 @@ export async function createRuntime(THREE, container, options = {}) {
   let weatherName = options.weather ?? snapshot.settings.weather ?? "clear";
   let theme = snapshot.academy.theme;
   let construction = createConstructionState(snapshot.buildings);
+  const placement = createPlacementSession();
+  let replay = null;
+  let replayProgress = 0;
+  let replayPlaying = false;
 
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none;";
@@ -75,6 +89,14 @@ export async function createRuntime(THREE, container, options = {}) {
   scene.add(weather.points);
   const halo = createSelectionHalo(THREE);
   scene.add(halo);
+  const ghost = new THREE.Mesh(
+    new THREE.BoxGeometry(8, 4, 8),
+    new THREE.MeshStandardMaterial({ color: "#c1f870", transparent: true, opacity: 0.38 }),
+  );
+  ghost.visible = false;
+  scene.add(ghost);
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const groundHit = new THREE.Vector3();
 
   const campus = new THREE.Group();
   campus.name = "campus";
@@ -153,11 +175,56 @@ export async function createRuntime(THREE, container, options = {}) {
     });
   }
 
-  function pick(event) {
-    if (controls.wasDrag()) return;
+  function pointerToGround(event) {
     const rect = canvas.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.ray.intersectPlane(groundPlane, groundHit);
+  }
+
+  function refreshGhost() {
+    if (!placement.active) {
+      ghost.visible = false;
+      return;
+    }
+    const preview = previewPlacement(
+      construction,
+      candidateFromSession(placement, placement.moving ? placement.selectedId : null),
+      snapshot.academy.stage,
+    );
+    ghost.visible = true;
+    ghost.position.set(placement.x, 2, placement.z);
+    ghost.rotation.y = (placement.rotation * Math.PI) / 180;
+    ghost.material.color.set(preview.ok ? "#c1f870" : "#e07070");
+  }
+
+  function onPointerMovePlace(event) {
+    if (!placement.active || controls.wasDrag()) return;
+    if (!pointerToGround(event)) return;
+    updateGhost(placement, groundHit.x, groundHit.z);
+    refreshGhost();
+  }
+
+  function pick(event) {
+    if (controls.wasDrag()) return;
+    pointerToGround(event);
+    if (placement.active) {
+      updateGhost(placement, groundHit.x, groundHit.z);
+      const candidate = candidateFromSession(placement, placement.moving ? placement.selectedId : `${placement.type}-${Date.now()}`);
+      const result = commitPlacement(construction, candidate, snapshot.academy.stage);
+      if (result.ok) {
+        snapshot.buildings = construction.buildings.map((b) => ({ ...b }));
+        cancelPlacement(placement);
+        ghost.visible = false;
+        rebuild();
+        options.onPlacementRequest?.(result.building);
+      } else {
+        refreshGhost();
+        options.onError?.(new Error(`Placement blocked: ${result.reasons.join(", ")}`));
+      }
+      return;
+    }
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(campus.children, true);
     const buildingHit = hits.find((h) => h.object.userData.buildingId);
@@ -167,6 +234,11 @@ export async function createRuntime(THREE, container, options = {}) {
       if (building) {
         halo.visible = true;
         halo.position.set(building.x, 0.12, building.z);
+        construction.selectedId = id;
+        if (construction.mode === "custom") {
+          beginMove(placement, building);
+          refreshGhost();
+        }
         controls.focus(building);
         options.onBuildingSelect?.(id, building);
       }
@@ -184,6 +256,7 @@ export async function createRuntime(THREE, container, options = {}) {
   }
 
   canvas.addEventListener("pointerup", pick);
+  canvas.addEventListener("pointermove", onPointerMovePlace);
   window.addEventListener("resize", resize);
   const onVisibility = () => {
     paused = document.hidden;
@@ -205,7 +278,22 @@ export async function createRuntime(THREE, container, options = {}) {
     sky.update(dt, reducedMotion);
     vegetation.update(dt);
     weather.update(dt, reducedMotion);
-    placeDrill(actors, ball, reducedMotion ? 0 : t);
+    if (replayPlaying && replay) {
+      replayProgress = Math.min(1, replayProgress + dt / Math.max(8, replay.durationMinutes * 0.18));
+      const frame = sampleReplay(replay, replayProgress);
+      if (frame) {
+        ball.position.set(frame.x, 0.35, frame.z);
+        const actor = actors.find((a) => a.player.id === frame.playerId) || actors.find((a) => a.player.role !== "STAFF");
+        if (actor) {
+          actor.group.position.x = frame.x * 0.72;
+          actor.group.position.z = frame.z * 0.72;
+          actor.activity = frame.type === "goal" || frame.type === "penalty_goal" ? "shoot" : "pass";
+        }
+      }
+      if (replayProgress >= 1) replayPlaying = false;
+    } else {
+      placeDrill(actors, ball, reducedMotion ? 0 : t);
+    }
     actors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
     renderer.render(scene, camera);
   }
@@ -282,6 +370,7 @@ export async function createRuntime(THREE, container, options = {}) {
       disposed = true;
       cancelAnimationFrame(raf);
       canvas.removeEventListener("pointerup", pick);
+      canvas.removeEventListener("pointermove", onPointerMovePlace);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
       controls.dispose();
@@ -308,6 +397,56 @@ export async function createRuntime(THREE, container, options = {}) {
         snapshot.buildings = construction.buildings.map((b) => ({ ...b }));
         rebuild();
       }
+    },
+    redoConstruction() {
+      if (redo(construction)) {
+        snapshot.buildings = construction.buildings.map((b) => ({ ...b }));
+        rebuild();
+      }
+    },
+    beginPlacement(type) {
+      construction.mode = "custom";
+      beginPlace(placement, type);
+      refreshGhost();
+    },
+    rotatePlacement(delta = 90) {
+      if (placement.active) {
+        rotateGhost(placement, delta);
+        refreshGhost();
+        return placement.rotation;
+      }
+      if (construction.selectedId) {
+        const result = rotateBuilding(construction, construction.selectedId, delta, snapshot.academy.stage);
+        if (result.ok) {
+          snapshot.buildings = construction.buildings.map((b) => ({ ...b }));
+          rebuild();
+        }
+        return result;
+      }
+      return null;
+    },
+    cancelPlacement() {
+      cancelPlacement(placement);
+      ghost.visible = false;
+    },
+    removeSelected() {
+      if (!construction.selectedId) return { ok: false, reasons: ["missing"] };
+      const result = removeBuilding(construction, construction.selectedId);
+      if (result.ok) {
+        snapshot.buildings = construction.buildings.map((b) => ({ ...b }));
+        construction.selectedId = null;
+        rebuild();
+      }
+      return result;
+    },
+    playReplay(nextReplay) {
+      replay = nextReplay;
+      replayProgress = 0;
+      replayPlaying = Boolean(nextReplay?.frames?.length);
+      return replay;
+    },
+    getReplay() {
+      return replay;
     },
     resetCamera() {
       controls.reset();

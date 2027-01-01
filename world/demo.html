@@ -77,10 +77,26 @@
             <option>custom</option>
           </select>
         </label>
-        <div class="row">
-          <button id="placeShop" type="button">Place shop</button>
-          <button id="undoBuild" type="button">Undo build</button>
+        <div id="buildTools">
+          <label>Place building
+            <select id="placeType"></select>
+          </label>
+          <div class="row">
+            <button id="startPlace" type="button">Place</button>
+            <button id="rotatePlace" type="button">Rotate</button>
+            <button id="cancelPlace" type="button">Cancel</button>
+          </div>
+          <div class="row">
+            <button id="removeBuild" type="button">Remove</button>
+            <button id="undoBuild" type="button">Undo</button>
+            <button id="redoBuild" type="button">Redo</button>
+          </div>
         </div>
+        <div class="row">
+          <button id="loadSim" type="button">Load live academy</button>
+          <button id="playMatch" type="button">Simulate match</button>
+        </div>
+        <p id="scoreline">No match yet</p>
         <div class="row">
           <button id="resetCam" type="button">Reset camera</button>
           <button id="cinematic" type="button">Cinematic</button>

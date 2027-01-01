@@ -46,6 +46,16 @@ export function createFallbackWorld(container, options = {}) {
     destroy() {
       container.innerHTML = "";
     },
+    beginPlacement() {},
+    rotatePlacement() {},
+    cancelPlacement() {},
+    removeSelected() {},
+    undoConstruction() {},
+    redoConstruction() {},
+    playReplay() {},
+    getReplay() {
+      return null;
+    },
     getSnapshot() {
       return snapshot;
     },

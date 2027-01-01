@@ -1,5 +1,7 @@
 import { createWorld, listStages } from "./index.js";
 import { createMockSnapshot } from "./mock/simulation-mock.js";
+import { placeableCatalog } from "./logic/placement.js";
+import { createLiveAcademy, simulateAcademyMatch } from "./logic/sim-bridge.js";
 
 const viewport = document.querySelector("#viewport");
 const stageInput = document.querySelector("#stage");
@@ -8,6 +10,8 @@ const status = document.querySelector("#status");
 const events = document.querySelector("#events");
 const cameras = document.querySelector("#cameras");
 const stages = listStages();
+const placeType = document.querySelector("#placeType");
+let liveAcademy = null;
 
 function log(message) {
   const item = document.createElement("li");
@@ -30,6 +34,13 @@ function snapshotFor(stage) {
     },
   });
 }
+
+placeableCatalog().forEach((item) => {
+  const option = document.createElement("option");
+  option.value = item.type;
+  option.textContent = item.label;
+  placeType.appendChild(option);
+});
 
 const world = await createWorld(viewport, {
   snapshot: snapshotFor(1),
@@ -76,23 +87,45 @@ document.querySelector("#weather").addEventListener("change", (e) => world.setWe
 document.querySelector("#quality").addEventListener("change", (e) => world.setQuality(e.target.value));
 document.querySelector("#theme").addEventListener("change", (e) => world.setTheme(e.target.value));
 document.querySelector("#location").addEventListener("change", () => world.setState(snapshotFor(stageInput.value)));
-document.querySelector("#placeShop").addEventListener("click", () => {
-  world.setConstructionMode("custom");
-  const result = world.commitPlacement?.({
-    id: `shop-${Date.now()}`,
-    type: "shop",
-    x: 18,
-    z: 44,
-    rotation: 0,
-  });
-  log(result?.ok ? "Shop placed" : `Placement blocked: ${(result?.reasons || []).join(", ")}`);
-});
-document.querySelector("#undoBuild").addEventListener("click", () => world.undoConstruction?.());
 document.querySelector("#construction").addEventListener("change", (e) => {
   world.setConstructionMode(e.target.value);
   if (e.target.value === "assisted") {
     world.setState(createMockSnapshot({ academy: { stage: Number(stageInput.value), layout: "assisted-west" } }));
   }
+});
+document.querySelector("#startPlace").addEventListener("click", () => {
+  world.setConstructionMode("custom");
+  document.querySelector("#construction").value = "custom";
+  world.beginPlacement?.(placeType.value);
+  log(`Placing ${placeType.value}. Click the campus to confirm.`);
+});
+document.querySelector("#rotatePlace").addEventListener("click", () => world.rotatePlacement?.(90));
+document.querySelector("#cancelPlace").addEventListener("click", () => world.cancelPlacement?.());
+document.querySelector("#removeBuild").addEventListener("click", () => {
+  const result = world.removeSelected?.();
+  log(result?.ok ? "Building removed" : "Select a building first");
+});
+document.querySelector("#undoBuild").addEventListener("click", () => world.undoConstruction?.());
+document.querySelector("#redoBuild").addEventListener("click", () => world.redoConstruction?.());
+document.querySelector("#loadSim").addEventListener("click", async () => {
+  liveAcademy = await createLiveAcademy({
+    stage: Number(stageInput.value),
+    theme: document.querySelector("#theme").value,
+    location: document.querySelector("#location").value,
+  });
+  world.setState(liveAcademy.snapshot);
+  log(`Loaded ${liveAcademy.source} academy with ${liveAcademy.snapshot.players.length} players`);
+});
+document.querySelector("#playMatch").addEventListener("click", async () => {
+  if (!liveAcademy) {
+    liveAcademy = await createLiveAcademy({ stage: Number(stageInput.value) });
+    world.setState(liveAcademy.snapshot);
+  }
+  const played = await simulateAcademyMatch(liveAcademy);
+  world.playReplay?.(played.replay);
+  document.querySelector("#scoreline").textContent =
+    `${played.replay.homeName} ${played.replay.score.home}–${played.replay.score.away} ${played.replay.awayName} · ${played.source}`;
+  played.replay.frames.slice(0, 8).forEach((frame) => log(frame.label));
 });
 document.querySelector("#resetCam").addEventListener("click", () => world.resetCamera?.());
 document.querySelector("#cinematic").addEventListener("click", () => world.setCameraMode("cinematic"));

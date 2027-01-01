@@ -64,7 +64,7 @@ export function normalizeSnapshot(input = {}) {
   const players = asArray(base.players).map((p, i) => ({
     id: String(p.id || `player-${i + 1}`),
     name: p.name || `Player ${i + 1}`,
-    role: p.role || p.positions?.[0] || "MF",
+    role: p.role || p.position || p.positions?.[0] || "MF",
     kit: p.kit || kitFromIndex(i),
   }));
   return {
@@ -75,7 +75,7 @@ export function normalizeSnapshot(input = {}) {
     academy: {
       name: academy.name || "Trondheim",
       stage,
-      theme: academy.theme || DEFAULT_THEME,
+      theme: normalizeTheme(academy.theme) || DEFAULT_THEME,
       location: academy.location || DEFAULT_LOCATION,
       layout: layoutName,
       constructionMode: academy.constructionMode || "automatic",
@@ -98,6 +98,12 @@ export function normalizeBuilding(building, index = 0) {
     rotation: Number(building.rotation) || 0,
     level: Number(building.level) || 1,
   };
+}
+
+export function normalizeTheme(theme) {
+  if (!theme) return DEFAULT_THEME;
+  const raw = String(theme).replace(/\s+/g, "");
+  return raw.charAt(0).toLowerCase() + raw.slice(1);
 }
 
 export function inspectBuilding(snapshot, buildingId) {

@@ -21,6 +21,10 @@ import {
 import { createMockSnapshot, createLegacyMock, createMockPlayers } from "../../world/mock/simulation-mock.js";
 import { CAMERA_MODES, CONSTRUCTION_MODES } from "../../world/logic/constants.js";
 import { resolveLook, THEME_LOOKS, LOCATION_LOOKS } from "../../world/logic/themes.js";
+import { buildReplay, pitchFromShot, sampleReplay } from "../../world/logic/replay.js";
+import { beginPlace, beginMove, rotateGhost, candidateFromSession, createPlacementSession, placeableCatalog } from "../../world/logic/placement.js";
+import { createLiveAcademy, simulateAcademyMatch } from "../../world/logic/sim-bridge.js";
+import { normalizeTheme } from "../../world/logic/snapshot.js";
 
 const results = [];
 function test(name, fn) {
@@ -196,6 +200,50 @@ test("themes and locations resolve to distinct looks", () => {
   assert.equal(resolveLook("manhattan", "central-manhattan").skyline, true);
   assert.equal(resolveLook("scandinavian", "rural-trondheim").snow, true);
   assert.notEqual(resolveLook("mediterranean").wall, resolveLook("scandinavian").wall);
+});
+
+test("custom placement session snaps, rotates and keeps move identity", () => {
+  const session = createPlacementSession();
+  beginPlace(session, "gym");
+  rotateGhost(session, 90);
+  const candidate = candidateFromSession(session);
+  assert.equal(candidate.type, "gym");
+  assert.equal(candidate.rotation, 90);
+  beginMove(session, { id: "clubhouse", type: "clubhouse", x: 52, z: -8, rotation: 12 });
+  assert.equal(candidateFromSession(session, "clubhouse").id, "clubhouse");
+  assert.ok(placeableCatalog().length >= 8);
+});
+
+test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
+  const replay = buildReplay({
+    durationMinutes: 70,
+    score: { home: 1, away: 0 },
+    events: [{ minute: 14, type: "goal", team: "home", playerName: "Ada", x: 88, y: 50 }],
+  });
+  assert.equal(replay.frames.length, 1);
+  assert.ok(replay.frames[0].x > 10);
+  const mid = pitchFromShot(50, 50, "home");
+  assert.ok(Math.abs(mid.x) < 0.01);
+  assert.equal(sampleReplay(replay, 1).type, "goal");
+});
+
+test("GROK 2 theme labels normalize to world theme keys", () => {
+  assert.equal(normalizeTheme("Scandinavian"), "scandinavian");
+});
+
+const live = await createLiveAcademy({ seed: 20260701, stage: 7 });
+test("live academy loads from GROK 2 createSimulation when available", () => {
+  assert.equal(live.source, "simulation");
+  assert.ok(live.snapshot.players.length >= 1);
+  assert.equal(live.snapshot.academy.stage, 7);
+});
+
+const played = await simulateAcademyMatch(live, { seed: 99, teamSize: 7 });
+test("simulateMatch events become a playable 3D replay", () => {
+  assert.equal(played.source, "simulation");
+  assert.ok(played.result.events.length >= 1);
+  assert.equal(played.replay.frames.length, played.result.events.length);
+  assert.ok(played.replay.score.home + played.replay.score.away >= 0);
 });
 
 const failed = results.filter((r) => !r.ok);
