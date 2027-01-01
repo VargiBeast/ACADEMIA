@@ -32,6 +32,7 @@ export function createCrowd(THREE, count, night) {
       if (reducedMotion) return;
       t += dt;
       mesh.position.y = Math.sin(t * 2.2) * 0.04;
+      mesh.rotation.y = Math.sin(t * 0.7) * 0.01;
     },
     dispose() {
       geo.dispose();

@@ -49,6 +49,12 @@ const savedLayout = (() => {
     return null;
   }
 })();
+if (savedLayout?.stage) {
+  stageInput.value = String(savedLayout.stage);
+  const info = stages[Number(savedLayout.stage) - 1];
+  if (info) stageName.textContent = `${info.id}. ${info.name}`;
+}
+if (savedLayout?.theme) document.querySelector("#theme").value = savedLayout.theme;
 const world = await createWorld(viewport, {
   snapshot: savedLayout?.buildings?.length
     ? { ...snapshotFor(savedLayout.stage || 1), buildings: savedLayout.buildings, academy: { ...snapshotFor(savedLayout.stage || 1).academy, stage: savedLayout.stage || 1, theme: savedLayout.theme || "scandinavian" } }
