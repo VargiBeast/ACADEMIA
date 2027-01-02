@@ -219,7 +219,7 @@ export async function createRuntime(THREE, container, options = {}) {
     scene.remove(crowd.group);
     scene.remove(vehicles.group);
     crowd.dispose?.();
-    crowd = createCrowd(THREE, stage.id >= 14 ? Math.min(320, 96 + stage.activity * 4) : stage.id >= 7 ? 36 : 0, night);
+    crowd = createCrowd(THREE, stage.id >= 14 ? Math.min(320, 96 + stage.activity * 4) : stage.id >= 7 ? 36 : 0, night, look.accent);
     vehicles = createVehicles(THREE, stage.id);
     scene.remove(visitors.group);
     visitors = createVisitors(THREE, stage.id, hour);
@@ -407,19 +407,22 @@ export async function createRuntime(THREE, container, options = {}) {
           if (home === actor) {
             home.group.position.x = frame.x * 0.78;
             home.group.position.z = frame.z * 0.78;
-            home.activity = frame.type === "goal" || frame.type === "penalty_goal" ? "shoot" : "pass";
+            home.activity =
+              (frame.type === "goal" || frame.type === "penalty_goal") && frame.team !== "away" ? "celebrate" : "pass";
             return;
           }
           home.group.position.x = -18 + row * 8 + frame.x * 0.18;
           home.group.position.z = -12 + col * 8 + frame.z * 0.12;
-          home.activity = "pass";
+          home.activity =
+            (frame.type === "goal" || frame.type === "penalty_goal") && frame.team !== "away" ? "celebrate" : "pass";
         });
         replayActors.forEach((away, i) => {
           const row = Math.floor(i / 4);
           const col = i % 4;
           away.group.position.x = 18 - row * 8 + frame.x * 0.18;
           away.group.position.z = 12 - col * 8 + frame.z * 0.12;
-          away.activity = frame.team === "away" && (frame.type === "goal" || frame.type === "penalty_goal") ? "shoot" : "pass";
+          away.activity =
+            frame.team === "away" && (frame.type === "goal" || frame.type === "penalty_goal") ? "celebrate" : "pass";
         });
       }
       if (replayProgress >= 1) {

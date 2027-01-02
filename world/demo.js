@@ -330,6 +330,21 @@ document.querySelector("#importLayout").addEventListener("click", () => {
     log(`Import failed: ${error.message}`);
   }
 });
+window.addEventListener("keydown", (event) => {
+  if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+    event.preventDefault();
+    world.undoConstruction?.();
+    persistLayout();
+    log("Undo");
+  }
+  if ((event.ctrlKey || event.metaKey) && (event.key.toLowerCase() === "y" || (event.shiftKey && event.key.toLowerCase() === "z"))) {
+    event.preventDefault();
+    world.redoConstruction?.();
+    persistLayout();
+    log("Redo");
+  }
+});
 document.querySelector("#resetCam").addEventListener("click", () => world.resetCamera?.());
 document.querySelector("#cinematic").addEventListener("click", () => world.setCameraMode("cinematic"));
 document.querySelector("#upgrade").addEventListener("click", () => {

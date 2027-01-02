@@ -1,6 +1,6 @@
 const CROWD_COLORS = ["#c1f870", "#f0c14a", "#d9dde0", "#c44536", "#6aa7d8", "#e8c872"];
 
-export function createCrowd(THREE, count, night) {
+export function createCrowd(THREE, count, night, accent = "#c1f870") {
   const group = new THREE.Group();
   group.name = "crowd";
   if (count <= 0) return { group, update() {}, dispose() {} };
@@ -23,7 +23,7 @@ export function createCrowd(THREE, count, night) {
     else dummy.position.set(-30 + (col % 32) * 1.85, 1.5 + row * 0.36, 32 + row * 0.7);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
-    color.set(night ? "#e6d3a0" : CROWD_COLORS[i % CROWD_COLORS.length]);
+    color.set(night ? "#e6d3a0" : i % 5 === 0 ? accent : CROWD_COLORS[i % CROWD_COLORS.length]);
     mesh.setColorAt(i, color);
   }
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
