@@ -236,6 +236,10 @@ try {
   const pausedHud = await evaluate(cdp, "document.querySelector('#hud')?.textContent || ''");
   check("pause keeps the replay HUD", /paused/.test(pausedHud), pausedHud);
   await evaluate(cdp, `document.querySelector('#resumeReplay').click()`);
+  await evaluate(cdp, `document.querySelector('#fastReplay').click()`);
+  const fastLabel = await evaluate(cdp, "document.querySelector('#fastReplay')?.textContent || ''");
+  check("replay speed can switch to 2x", /1x speed/.test(fastLabel), fastLabel);
+  await evaluate(cdp, `document.querySelector('#fastReplay').click()`);
   const exceptions = cdp.events
     .filter((e) => e.method === "Runtime.exceptionThrown")
     .map((e) => e.params.exceptionDetails?.exception?.description || e.params.exceptionDetails?.text || "exception");
