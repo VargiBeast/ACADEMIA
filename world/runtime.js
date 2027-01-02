@@ -129,7 +129,7 @@ export async function createRuntime(THREE, container, options = {}) {
   const trainingProps = createTrainingProps(THREE);
   const scoreboard = createScoreboard(THREE);
   let dugouts = createDugouts(THREE, look.accent);
-  const birds = createBirds(THREE, qualityInfo.resolved === "low" ? 3 : 8);
+  const birds = createBirds(THREE, qualityInfo.resolved === "low" ? 3 : qualityInfo.resolved === "high" ? 12 : 8);
   let landmarks = createThemeLandmarks(THREE, look, 1);
   scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group, landmarks.group, scoreboard.group, dugouts.group, birds.group);
 
