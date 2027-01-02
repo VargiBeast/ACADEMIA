@@ -1,4 +1,4 @@
-export function createTerrain(THREE, textures, landRadius, look = {}) {
+export function createTerrain(THREE, textures, landRadius, look = {}, weather = "clear") {
   const group = new THREE.Group();
   group.name = "terrain";
 
@@ -6,7 +6,7 @@ export function createTerrain(THREE, textures, landRadius, look = {}) {
     new THREE.CircleGeometry(landRadius + 36, 64),
     new THREE.MeshStandardMaterial({
       map: textures.grass(),
-      color: look.grass || "#4c9a45",
+      color: weather === "snow" ? "#dfe8ee" : weather === "rain" ? "#3d7a3c" : look.grass || "#4c9a45",
       roughness: 0.95,
     }),
   );

@@ -4,7 +4,7 @@ export function createVisitors(THREE, stage, hour = 16) {
   const people = [];
   if (stage < 5) return { group, update() {}, dispose() {} };
   const matchday = hour >= 15 && hour <= 21 && stage >= 14;
-  const count = Math.min(28, 4 + Math.floor(stage / 2) + (matchday ? 8 : 0));
+  const count = Math.min(42, 6 + Math.floor(stage / 2) + (matchday ? 12 : 0));
   for (let i = 0; i < count; i++) {
     const person = new THREE.Group();
     const body = new THREE.Mesh(
@@ -14,14 +14,25 @@ export function createVisitors(THREE, stage, hour = 16) {
     body.position.y = 0.7;
     person.add(body);
     group.add(person);
-    people.push({ mesh: person, phase: i * 0.7, lane: i % 2 === 0 ? 1 : -1 });
+    people.push({
+      mesh: person,
+      phase: i * 0.7,
+      lane: i % 3,
+      radius: 28 + (i % 4) * 4,
+    });
   }
   return {
     group,
     update(dt, reducedMotion) {
       people.forEach((person) => {
         if (!reducedMotion) person.phase += dt * 0.35;
-        person.mesh.position.set(Math.sin(person.phase) * 34, 0, person.lane * 31);
+        if (person.lane === 0) {
+          person.mesh.position.set(Math.sin(person.phase) * 34, 0, 31);
+        } else if (person.lane === 1) {
+          person.mesh.position.set(Math.sin(person.phase) * 34, 0, -31);
+        } else {
+          person.mesh.position.set(Math.cos(person.phase) * person.radius, 0, Math.sin(person.phase) * person.radius * 0.55);
+        }
         person.mesh.rotation.y = person.phase;
       });
     },

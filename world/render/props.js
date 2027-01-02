@@ -148,6 +148,31 @@ export function createScoreboard(THREE) {
   };
 }
 
+export function createDugouts(THREE) {
+  const group = new THREE.Group();
+  group.name = "dugouts";
+  const mat = new THREE.MeshStandardMaterial({ color: "#2a3338", roughness: 0.55 });
+  const seat = new THREE.MeshStandardMaterial({ color: "#c1f870", roughness: 0.6 });
+  for (const z of [-26, 26]) {
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(10, 1.1, 1.6), mat);
+    bench.position.set(0, 0.55, z);
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.16, 2.2), seat);
+    cover.position.set(0, 1.7, z);
+    group.add(bench, cover);
+  }
+  group.visible = false;
+  return {
+    group,
+    setVisible(visible) {
+      group.visible = Boolean(visible);
+    },
+    dispose() {
+      mat.dispose();
+      seat.dispose();
+    },
+  };
+}
+
 export function campusRoutine(hour) {
   const t = Number(hour) || 0;
   if (t < 7 || t >= 19) return "evening";

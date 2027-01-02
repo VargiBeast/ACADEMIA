@@ -204,6 +204,10 @@ function drawMinimap() {
     ctx.fillStyle = String(building.type).startsWith("pitch") || building.type === "stadium" ? "#c1f870" : "#d9dde0";
     ctx.fillRect(x - 2, y - 2, 4, 4);
   }
+  (snap.players || []).slice(0, 11).forEach((player, i) => {
+    ctx.fillStyle = player.role === "GK" ? "#f0c14a" : "#f4f7f2";
+    ctx.fillRect(52 + (i % 4) * 8, 56 + Math.floor(i / 4) * 7, 3, 3);
+  });
 }
 setInterval(drawMinimap, 500);
 drawMinimap();

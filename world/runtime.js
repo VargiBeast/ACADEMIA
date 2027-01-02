@@ -27,7 +27,7 @@ import { resolveLook } from "./logic/themes.js";
 import { createCrowd } from "./render/crowd.js";
 import { createVehicles } from "./render/vehicles.js";
 import { createVisitors } from "./render/visitors.js";
-import { createTrainingProps, createThemeLandmarks, createScoreboard, campusRoutine } from "./render/props.js";
+import { createTrainingProps, createThemeLandmarks, createScoreboard, createDugouts, campusRoutine } from "./render/props.js";
 
 function hintsFromWindow() {
   return {
@@ -84,7 +84,7 @@ export async function createRuntime(THREE, container, options = {}) {
   const sky = createSky(THREE, scene);
   const lighting = createLighting(THREE, scene, qualityInfo.preset);
   let look = resolveLook(snapshot.academy.theme, snapshot.academy.location);
-  let terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, look);
+  let terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, look, weatherName);
   scene.add(terrain.group);
   let vegetation = createVegetation(
     THREE,
@@ -124,8 +124,9 @@ export async function createRuntime(THREE, container, options = {}) {
   let visitors = createVisitors(THREE, 1);
   const trainingProps = createTrainingProps(THREE);
   const scoreboard = createScoreboard(THREE);
+  const dugouts = createDugouts(THREE);
   let landmarks = createThemeLandmarks(THREE, look, 1);
-  scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group, landmarks.group, scoreboard.group);
+  scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group, landmarks.group, scoreboard.group, dugouts.group);
 
   const controls = createCameraController(THREE, camera, canvas, () => snapshot.buildings);
   const raycaster = new THREE.Raycaster();
@@ -210,6 +211,7 @@ export async function createRuntime(THREE, container, options = {}) {
     lighting.setHour(hour, stage.id >= 6, weatherName);
     weather.setWeather(weatherName);
     trainingProps.setRoutine(campusRoutine(hour));
+    dugouts.setVisible(stage.id >= 14);
     scene.remove(landmarks.group);
     landmarks = createThemeLandmarks(THREE, look, stage.id);
     scene.add(landmarks.group);
@@ -490,13 +492,16 @@ export async function createRuntime(THREE, container, options = {}) {
       scene.remove(terrain.group);
       scene.remove(vegetation.group);
       const nextLook = resolveLook(theme, snapshot.academy.location);
-      terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, nextLook);
+      terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, nextLook, weatherName);
       vegetation = createVegetation(THREE, qualityInfo.preset.treeCount, snapshot.stageInfo.landRadius, reducedMotion, nextLook);
       scene.add(terrain.group, vegetation.group);
       rebuild();
     },
     setWeather(nextWeather) {
       weatherName = nextWeather || "clear";
+      scene.remove(terrain.group);
+      terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, look, weatherName);
+      scene.add(terrain.group);
       rebuild();
     },
     getCampusRoutine() {
