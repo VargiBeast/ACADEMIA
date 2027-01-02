@@ -24,6 +24,21 @@ export function buildReplay(matchResult = {}) {
         x: shot.x,
         y: shot.y,
       });
+    } else if (shot?.outcome === "saved") {
+      const already = events.some(
+        (event) => event.type === "save" && Number(event.minute) === Number(shot.minute) && event.shooterId === shot.playerId,
+      );
+      if (!already) {
+        events.push({
+          minute: shot.minute,
+          type: "save",
+          team: shot.team === "away" ? "home" : "away",
+          playerId: shot.playerId,
+          shooterId: shot.playerId,
+          x: shot.x,
+          y: shot.y,
+        });
+      }
     }
   }
   events.sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
