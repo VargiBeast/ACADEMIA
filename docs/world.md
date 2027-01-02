@@ -138,4 +138,6 @@ Browser checks should load `/world/demo.html`, switch stages, and exercise camer
 - Stadium stages show a pitch-side scoreboard during replay; the demo HUD remains the accessible score readout
 - Snow covers the campus ground, alpine locations keep snowy peaks, and city locations add a skyline
 - Demo layouts persist after undo, redo, remove and import; Ctrl/Cmd+Z undoes a custom edit
+- Daytime fair weather adds circling birds; stadium stages add dugouts and a named scoreboard
+- Goalkeepers shelter with the squad in rain, snow and evening recovery
 - Root campus tab integration remains for Codex
