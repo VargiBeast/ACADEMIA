@@ -235,6 +235,9 @@ try {
   await evaluate(cdp, `document.querySelector('#undoBuild').click()`);
   const undone = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
   check("custom placement can undo", /Undo/.test(undone), undone);
+  await evaluate(cdp, `document.querySelector('#redoBuild').click()`);
+  const redone = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
+  check("custom placement can redo", /Redo/.test(redone), redone);
   const catalog = await evaluate(cdp, `[...document.querySelector('#placeType').options].map((o) => o.value).join(',')`);
   check("placement catalog includes indoor arena", /indoorArena/.test(catalog), catalog);
   await evaluate(cdp, `document.querySelector('#startPlace').click()`);
