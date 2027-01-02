@@ -272,7 +272,7 @@ function stadiumBowl(THREE, night, textures, look = {}, academyName = "ACADEMIA"
 }
 
 export function createBuildingMesh(THREE, building, ctx) {
-  const { textures, pitchKind, night, stage, look = {}, academyName } = ctx;
+  const { textures, pitchKind, night, stage, look = {}, academyName, weather } = ctx;
   const group = new THREE.Group();
   group.userData.buildingId = building.id;
   group.userData.buildingType = building.type;
@@ -423,6 +423,11 @@ export function createBuildingMesh(THREE, building, ctx) {
       group.add(box(THREE, 8, 4, 8, mat(THREE, wall)));
   }
 
+  if (weather === "snow" && !String(building.type).startsWith("pitch") && building.type !== "stadium" && building.type !== "parking" && building.type !== "pool" && building.type !== "floodlight" && building.type !== "fence") {
+    const size = footprint(building.type, building.rotation);
+    const cap = box(THREE, Math.max(3, size.w * 0.72), 0.12, Math.max(3, size.d * 0.72), mat(THREE, "#e8eef2", { roughness: 0.7 }), size.h + 0.18);
+    group.add(cap);
+  }
   group.position.set(building.x, 0, building.z);
   group.rotation.y = THREE.MathUtils.degToRad(building.rotation || 0);
   group.traverse((obj) => {

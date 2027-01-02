@@ -219,6 +219,7 @@ export async function createRuntime(THREE, container, options = {}) {
           stage: stage.id,
           look,
           academyName: snapshot.academy.name,
+          weather: weatherName,
         }),
       );
     }
