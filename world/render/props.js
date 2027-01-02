@@ -4,7 +4,7 @@ export function createTrainingProps(THREE) {
   const coneMat = new THREE.MeshStandardMaterial({ color: "#f0a33a", roughness: 0.55 });
   const cones = [];
   for (let i = 0; i < 6; i++) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 8), coneMat);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 8), coneMat);
     cone.position.set(-10 + i * 4, 0.35, 8);
     cone.castShadow = true;
     group.add(cone);
