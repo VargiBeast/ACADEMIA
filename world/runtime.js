@@ -462,6 +462,14 @@ export async function createRuntime(THREE, container, options = {}) {
           controls.state.desiredTarget.set(frame.x, 2.2, frame.z);
         }
         ensureReplayCast();
+        if (frame.type === "substitution" && frame.playerOutId) {
+          const leaving = [...actors, ...replayActors].find((a) => a.player.id === frame.playerOutId);
+          if (leaving) {
+            leaving.group.position.x = frame.x;
+            leaving.group.position.z = 22;
+            leaving.activity = "pass";
+          }
+        }
         const actor = actors.find((a) => a.player.id === frame.playerId) || actors.find((a) => a.player.role !== "STAFF");
         const homePlayers = actors.filter((a) => a.player.role !== "STAFF");
         homePlayers.forEach((home, i) => {

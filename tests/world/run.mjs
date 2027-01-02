@@ -283,6 +283,12 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
   });
   assert.equal(saved.frames[0].type, "save");
   assert.equal(saved.frames[0].score.home, 0);
+  const subbed = buildReplay({
+    durationMinutes: 70,
+    events: [{ minute: 60, type: "substitution", team: "home", playerOutId: "h11", playerOutName: "Ada", playerInId: "h12", playerInName: "Bo" }],
+  });
+  assert.equal(subbed.frames[0].playerOutId, "h11");
+  assert.match(subbed.frames[0].label, /Sub Bo for Ada/);
 });
 
 test("core pitch and stadium buildings cannot be removed", () => {
