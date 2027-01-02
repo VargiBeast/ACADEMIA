@@ -120,6 +120,7 @@ export function createScoreboard(THREE) {
     texture.needsUpdate = true;
   }
   paint(0, 0);
+  let last = "0-0";
 
   return {
     group,
@@ -127,6 +128,9 @@ export function createScoreboard(THREE) {
       group.visible = Boolean(visible);
     },
     setScore(home, away) {
+      const key = `${home}-${away}`;
+      if (key === last) return;
+      last = key;
       paint(home, away);
     },
     dispose() {
