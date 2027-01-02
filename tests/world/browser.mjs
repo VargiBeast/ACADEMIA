@@ -141,6 +141,16 @@ try {
   await evaluate(cdp, `document.querySelector('#stage').value = 14; document.querySelector('#stage').dispatchEvent(new Event('input'));`);
   await delay(800);
   await screenshot(cdp, "stage-14-desktop");
+  await evaluate(cdp, `document.querySelector('#stage').value = 18; document.querySelector('#stage').dispatchEvent(new Event('input'));`);
+  await delay(800);
+  await screenshot(cdp, "stage-18-desktop");
+  await evaluate(cdp, `document.querySelector('#stage').value = 25; document.querySelector('#stage').dispatchEvent(new Event('input'));`);
+  await delay(900);
+  await screenshot(cdp, "stage-25-desktop");
+  const stage25 = await evaluate(cdp, "document.querySelector('#stageName').textContent");
+  check("stage 25 label", /Legendary/.test(stage25), stage25);
+  await evaluate(cdp, `document.querySelector('#stage').value = 14; document.querySelector('#stage').dispatchEvent(new Event('input'));`);
+  await delay(500);
   await evaluate(cdp, `document.querySelector('#theme').value='manhattan'; document.querySelector('#theme').dispatchEvent(new Event('change')); document.querySelector('#location').value='central-manhattan'; document.querySelector('#location').dispatchEvent(new Event('change'));`);
   await delay(800);
   await screenshot(cdp, "manhattan-desktop");
