@@ -1,10 +1,11 @@
-export function createVisitors(THREE, stage, hour = 16, weather = "clear") {
+export function createVisitors(THREE, stage, hour = 16, weather = "clear", quality = "medium") {
   const group = new THREE.Group();
   group.name = "visitors";
   const people = [];
   if (stage < 5) return { group, update() {}, dispose() {} };
   const matchday = hour >= 15 && hour <= 21 && stage >= 14;
-  const count = Math.min(42, 6 + Math.floor(stage / 2) + (matchday ? 12 : 0));
+  const cap = quality === "low" ? 12 : quality === "high" ? 42 : 28;
+  const count = Math.min(cap, 6 + Math.floor(stage / 2) + (matchday ? 12 : 0));
   for (let i = 0; i < count; i++) {
     const person = new THREE.Group();
     const body = new THREE.Mesh(

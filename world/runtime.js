@@ -275,7 +275,7 @@ export async function createRuntime(THREE, container, options = {}) {
     );
     vehicles = createVehicles(THREE, stage.id);
     scene.remove(visitors.group);
-    visitors = createVisitors(THREE, stage.id, hour, weatherName);
+    visitors = createVisitors(THREE, stage.id, hour, weatherName, qualityInfo.resolved);
     scene.add(crowd.group, vehicles.group, visitors.group);
     snapshot.staff.slice(0, 5).forEach((member, i) => {
       const actor = createFootballer(
