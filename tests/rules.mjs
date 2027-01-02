@@ -44,3 +44,12 @@ test("starter includes affordable stadium", () => {
   let s = G.site(1);
   assert(L.edit(s, L.starter(), L.quote(s, L.starter())));
 });
+import {migrate} from '../core/storage.js'
+test('migration has a safe version boundary',()=>{
+let g=G.fresh(45);g.version=1;assert.equal(migrate(g).version,2);assert.throws(()=>migrate({version:19}))
+})
+test('active coaching, cooldowns, contracts and staff effects',()=>{
+let s=G.site(3);assert(G.whistle(s));assert(!G.whistle(s));for(let i=0;i<10;i++)G.tick(s,true);assert.equal(s.training,5)
+let e=G.stats(s).eff;assert(G.hire(s,0));assert(G.stats(s).eff>e)
+assert(G.deal(s,1,'contract'));G.week(s);assert.equal(s.squad[0].bonus,11)
+})

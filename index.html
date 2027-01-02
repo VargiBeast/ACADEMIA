@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <meta name="theme-color" content="#13263d" />
+    <title>Academia — Football Tycoon</title>
+    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="icon" href="./public/icon.png" />
+    <link rel="apple-touch-icon" href="./public/apple.png" />
+    <link rel="stylesheet" href="./ui/style.css" />
+  </head>
+  <body>
+    <canvas
+      aria-label="Academy grounds. Drag to turn. Use the joystick or WASD to move."
+    ></canvas>
+    <header>
+      <button id="brand" data-go="More">
+        <img alt="" src="./public/icon.png" /><span
+          >ACADEMIA<small id="place"></small
+        ></span>
+      </button>
+      <div id="stats"></div>
+    </header>
+    <nav></nav>
+    <aside></aside>
+    <div id="tools"></div>
+    <div id="stick" aria-label="Movement joystick"><i></i></div>
+    <button id="whistle" data-go="whistle" aria-label="Training whistle">
+      <svg viewBox="0 0 64 64">
+        <path
+          fill="#fff"
+          stroke="#123455"
+          stroke-width="3"
+          d="M7 29 19 15h11v8h8v-8h19v14H40a17 17 0 1 1-33 0Z"
+        />
+        <circle
+          cx="23"
+          cy="36"
+          r="9"
+          fill="#168fff"
+          stroke="#123455"
+          stroke-width="3"
+        />
+        <path
+          d="M33 9V3m9 7 5-6M23 10l-5-6"
+          stroke="white"
+          stroke-width="3"
+          stroke-linecap="round"
+        /></svg
+      ><span></span>
+    </button>
+    <footer></footer>
+    <output role="status"></output>
+    <dialog></dialog>
+    <script type="module" src="./ui/main.js"></script>
+  </body>
+</html>
