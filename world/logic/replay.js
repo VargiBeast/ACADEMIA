@@ -117,6 +117,7 @@ export function replayPose(frame, player = {}, team = "home") {
   const focused = Boolean(frame?.playerId && player.id === frame.playerId);
   if (focused && (scoring || type === "miss")) return "shoot";
   if (focused && type === "save") return "keeper";
+  if (focused && (type === "yellow_card" || type === "red_card")) return "keeper";
   if (player.role === "GK") return "keeper";
   return "pass";
 }

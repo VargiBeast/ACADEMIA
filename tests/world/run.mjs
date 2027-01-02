@@ -276,6 +276,7 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
   assert.equal(replayPose({ type: "goal", team: "home", playerId: "h1" }, { id: "h2", role: "FW" }, "home"), "celebrate");
   assert.equal(replayPose({ type: "miss", team: "home", playerId: "h1" }, { id: "h1", role: "FW" }, "home"), "shoot");
   assert.equal(replayPose({ type: "save", team: "away", playerId: "gk2" }, { id: "gk2", role: "GK" }, "away"), "keeper");
+  assert.equal(replayPose({ type: "yellow_card", team: "home", playerId: "h4" }, { id: "h4", role: "DF" }, "home"), "keeper");
   const saved = buildReplay({
     durationMinutes: 70,
     events: [{ minute: 20, type: "goal", team: "home", x: 88, y: 50 }],
