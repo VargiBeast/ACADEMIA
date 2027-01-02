@@ -415,6 +415,10 @@ window.addEventListener("keydown", (event) => {
     persistLayout();
     log("Redo");
   }
+  if (event.key === "Delete" || event.key === "Backspace") {
+    event.preventDefault();
+    document.querySelector("#removeBuild")?.click();
+  }
 });
 document.querySelector("#resetCam").addEventListener("click", () => world.resetCamera?.());
 document.querySelector("#cinematic").addEventListener("click", () => world.setCameraMode("cinematic"));
