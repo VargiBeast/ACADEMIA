@@ -363,6 +363,7 @@ export function createBuildingMesh(THREE, building, ctx) {
     case "pool": {
       group.add(box(THREE, 20, 0.28, 12, mat(THREE, "#d9dde0"), 0.14));
       const water = box(THREE, 18, 0.4, 10, mat(THREE, "#3aa0c2", { map: textures.water(), roughness: 0.15, metalness: 0.3 }), 0.28);
+      water.userData.poolWater = true;
       group.add(water);
       break;
     }

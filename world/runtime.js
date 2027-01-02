@@ -533,6 +533,10 @@ export async function createRuntime(THREE, container, options = {}) {
         if (obj.userData.cornerFlag) {
           obj.rotation.y = Math.sin(t * 3.2 + obj.position.x) * (weatherName === "wind" ? 0.55 : 0.22);
         }
+        if (obj.userData.poolWater && obj.material?.map) {
+          obj.material.map.offset.x = (t * 0.04) % 1;
+          obj.material.map.offset.y = (t * 0.03) % 1;
+        }
       });
     }
     renderer.render(scene, camera);
