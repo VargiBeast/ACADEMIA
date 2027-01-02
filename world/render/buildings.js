@@ -397,6 +397,14 @@ export function createBuildingMesh(THREE, building, ctx) {
         barrel.position.set(4.2, 0.55, 0);
         group.add(barrel);
       }
+      if (building.id === "equipment-shed") {
+        const bag = new THREE.Mesh(
+          new THREE.SphereGeometry(0.55, 8, 8),
+          mat(THREE, look.accent || "#c1f870", { roughness: 0.7 }),
+        );
+        bag.position.set(3.4, 0.55, 0.4);
+        group.add(bag);
+      }
       break;
     case "fence": {
       const postMat = mat(THREE, "#6b4a2c", { map: textures.wood() });
