@@ -382,6 +382,7 @@ export async function createRuntime(THREE, container, options = {}) {
     crowd.update(dt, reducedMotion, crowdCheer > 0);
     vehicles.update(dt, reducedMotion);
     visitors.update(dt, reducedMotion);
+    landmarks.update?.(dt, reducedMotion);
     if (replayPlaying && replay && !replayPaused) {
       replayProgress = Math.min(1, replayProgress + (dt * replaySpeed) / Math.max(8, replay.durationMinutes * 0.18));
       const frame = sampleReplay(replay, replayProgress);

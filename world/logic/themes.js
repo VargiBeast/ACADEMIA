@@ -130,5 +130,9 @@ export const LOCATION_LOOKS = {
 export function resolveLook(theme, location) {
   const locationLook = LOCATION_LOOKS[location] || LOCATION_LOOKS["rural-trondheim"];
   const key = THEME_LOOKS[theme] ? theme : locationLook.theme;
-  return { theme: key, location: location || "rural-trondheim", ...THEME_LOOKS[key], weatherBias: locationLook.weatherBias };
+  const look = { theme: key, location: location || "rural-trondheim", ...THEME_LOOKS[key], weatherBias: locationLook.weatherBias };
+  if (location === "swiss-alps" || location === "norwegian-mountain") look.snow = true;
+  if (location === "private-island" || location === "coastal-barcelona" || location === "rio" || location === "dubai") look.water = true;
+  if (location === "central-manhattan" || location === "tokyo" || location === "london" || location === "dubai") look.skyline = true;
+  return look;
 }

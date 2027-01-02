@@ -151,6 +151,13 @@ try {
   check("night match control works", /Night match/.test(nightLog), nightLog);
   await evaluate(cdp, `document.querySelector('#hour').value = 16.5; document.querySelector('#hour').dispatchEvent(new Event('input'));`);
   await delay(400);
+  await evaluate(cdp, `document.querySelector('#weather').value='snow'; document.querySelector('#weather').dispatchEvent(new Event('change'));`);
+  await delay(700);
+  await screenshot(cdp, "snow-stage-14");
+  const snowWeather = await evaluate(cdp, "document.querySelector('#weather').value");
+  check("snow weather can be selected", snowWeather === "snow", snowWeather);
+  await evaluate(cdp, `document.querySelector('#weather').value='cloudy'; document.querySelector('#weather').dispatchEvent(new Event('change'));`);
+  await delay(300);
 
   await evaluate(cdp, `document.querySelector('#construction').value='custom'; document.querySelector('#construction').dispatchEvent(new Event('change')); document.querySelector('#startPlace').click();`);
   const placing = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");

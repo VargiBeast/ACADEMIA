@@ -5,9 +5,9 @@ export function createTerrain(THREE, textures, landRadius, look = {}, weather = 
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(landRadius + 36, 64),
     new THREE.MeshStandardMaterial({
-      map: textures.grass(),
-      color: weather === "snow" ? "#dfe8ee" : weather === "rain" ? "#3d7a3c" : look.grass || "#4c9a45",
-      roughness: 0.95,
+      map: weather === "snow" ? null : textures.grass(),
+      color: weather === "snow" ? "#e8eef2" : weather === "rain" ? "#3d7a3c" : look.grass || "#4c9a45",
+      roughness: weather === "snow" ? 0.7 : 0.95,
     }),
   );
   ground.rotation.x = -Math.PI / 2;

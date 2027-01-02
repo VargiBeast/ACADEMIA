@@ -81,8 +81,18 @@ export function createThemeLandmarks(THREE, look = {}, stage = 1) {
     pylon.position.set(18, 3.5, 32);
     group.add(pylon);
   }
+  const flags = [];
+  group.traverse((obj) => {
+    if (obj.geometry?.type === "BoxGeometry" && obj.position.y > 7) flags.push(obj);
+  });
   return {
     group,
+    update(dt, reducedMotion) {
+      if (reducedMotion) return;
+      flags.forEach((flag, i) => {
+        flag.rotation.y = Math.sin(performance.now() / 400 + i) * 0.25;
+      });
+    },
     dispose() {},
   };
 }
