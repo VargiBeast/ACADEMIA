@@ -412,6 +412,9 @@ export function createBuildingMesh(THREE, building, ctx) {
     case "busStation":
       group.add(box(THREE, 14, 3.4, 4, mat(THREE, look.wall || "#d7d2c6"), 1.7));
       group.add(box(THREE, 15.2, 0.22, 5.2, mat(THREE, look.roof || "#2c3538"), 3.5));
+      const stop = box(THREE, 0.18, 2.4, 0.18, mat(THREE, look.accent || "#c1f870"), 1.2);
+      stop.position.set(6.4, 0, 2.4);
+      group.add(stop);
       break;
     case "rooftopPitch": {
       const roofPitch = pitchMesh(THREE, { type: "pitchNatural" }, textures, "striped");
