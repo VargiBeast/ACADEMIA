@@ -174,6 +174,11 @@ try {
   await screenshot(cdp, "snow-stage-14");
   const snowWeather = await evaluate(cdp, "document.querySelector('#weather').value");
   check("snow weather can be selected", snowWeather === "snow", snowWeather);
+  await evaluate(cdp, `document.querySelector('#weather').value='rain'; document.querySelector('#weather').dispatchEvent(new Event('change'));`);
+  await delay(700);
+  await screenshot(cdp, "rain-stage-14");
+  const rainWeather = await evaluate(cdp, "document.querySelector('#weather').value");
+  check("rain weather can be selected", rainWeather === "rain", rainWeather);
   await evaluate(cdp, `document.querySelector('#weather').value='cloudy'; document.querySelector('#weather').dispatchEvent(new Event('change'));`);
   await delay(300);
 
