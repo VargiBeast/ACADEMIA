@@ -424,7 +424,7 @@ export async function createRuntime(THREE, container, options = {}) {
         } catch (error) {
           options.onError?.(error);
         }
-        ball.position.set(frame.x, 0.35, frame.z);
+        ball.position.set(frame.x, reducedMotion ? 0.35 : 0.35 + Math.abs(Math.sin(replayProgress * 36)) * 0.45, frame.z);
         if (frame.type === "goal" || frame.type === "penalty_goal") crowdCheer = 1.6;
         if (frame.score) scoreboard.setScore(frame.score.home, frame.score.away);
         if (controls.state.mode === "cinematic") {
