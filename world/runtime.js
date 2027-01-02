@@ -429,7 +429,7 @@ export async function createRuntime(THREE, container, options = {}) {
     if (disposed) return;
     raf = requestAnimationFrame(frame);
     if (paused) return;
-    const dt = Math.min(0.05, clock.getDelta());
+    const dt = Math.min(0.1, clock.getDelta());
     const t = clock.elapsedTime;
     controls.update(dt, reducedMotion);
     sky.update(dt, reducedMotion);
