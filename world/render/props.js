@@ -64,7 +64,9 @@ export function createThemeLandmarks(THREE, look = {}, stage = 1) {
     right.position.set(22, 2.1, 32);
     const beam = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.36, 0.36), toriiMat);
     beam.position.set(19, 4.3, 32);
-    group.add(left, right, beam);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.22, 0.42), toriiMat);
+    cap.position.set(19, 4.7, 32);
+    group.add(left, right, beam, cap);
   } else if (look.theme === "mediterranean" || look.theme === "brazilian") {
     for (const x of [28, 32]) {
       const trunk = new THREE.Mesh(
