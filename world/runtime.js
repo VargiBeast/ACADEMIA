@@ -218,6 +218,7 @@ export async function createRuntime(THREE, container, options = {}) {
           night: night && stage.id >= 6,
           stage: stage.id,
           look,
+          academyName: snapshot.academy.name,
         }),
       );
     }

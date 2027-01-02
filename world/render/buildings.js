@@ -205,7 +205,7 @@ function grandstand(THREE, night) {
   return group;
 }
 
-function stadiumBowl(THREE, night, textures, look = {}) {
+function stadiumBowl(THREE, night, textures, look = {}, academyName = "ACADEMIA") {
   const group = new THREE.Group();
   const pitch = new THREE.Mesh(
     new THREE.PlaneGeometry(68, 44),
@@ -239,6 +239,22 @@ function stadiumBowl(THREE, night, textures, look = {}) {
     stand.rotation.y = rot;
     group.add(stand);
   }
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 48;
+  const ctx2d = canvas.getContext("2d");
+  ctx2d.fillStyle = look.accent || "#c1f870";
+  ctx2d.fillRect(0, 0, 256, 48);
+  ctx2d.fillStyle = "#102419";
+  ctx2d.font = "bold 22px sans-serif";
+  ctx2d.textAlign = "center";
+  ctx2d.fillText(String(academyName || "ACADEMIA").slice(0, 18), 128, 32);
+  const banner = new THREE.Mesh(
+    new THREE.BoxGeometry(16, 1.6, 0.2),
+    new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(canvas), roughness: 0.5 }),
+  );
+  banner.position.set(0, 7.2, -35.2);
+  group.add(banner);
   if (night) {
     for (const [x, z] of [
       [-38, -28],
@@ -255,7 +271,7 @@ function stadiumBowl(THREE, night, textures, look = {}) {
 }
 
 export function createBuildingMesh(THREE, building, ctx) {
-  const { textures, pitchKind, night, stage, look = {} } = ctx;
+  const { textures, pitchKind, night, stage, look = {}, academyName } = ctx;
   const group = new THREE.Group();
   group.userData.buildingId = building.id;
   group.userData.buildingType = building.type;
@@ -328,7 +344,7 @@ export function createBuildingMesh(THREE, building, ctx) {
       group.add(grandstand(THREE, night));
       break;
     case "stadium":
-      group.add(stadiumBowl(THREE, night, textures, look));
+      group.add(stadiumBowl(THREE, night, textures, look, academyName));
       break;
     case "parking": {
       const lot = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), mat(THREE, "#5c6166", { map: textures.concrete() }));
