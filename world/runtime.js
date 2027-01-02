@@ -263,15 +263,15 @@ export async function createRuntime(THREE, container, options = {}) {
     scene.remove(crowd.group);
     scene.remove(vehicles.group);
     crowd.dispose?.();
-    const crowdCap = qualityInfo.resolved === "low" ? 48 : qualityInfo.resolved === "medium" ? 180 : 320;
+    const crowdCap = qualityInfo.resolved === "low" ? 64 : qualityInfo.resolved === "medium" ? 220 : 380;
     crowd = createCrowd(
       THREE,
       stage.id >= 18
-        ? Math.min(crowdCap, 160 + stage.activity * 6)
+        ? Math.min(crowdCap, 200 + stage.activity * 7)
         : stage.id >= 14
-          ? Math.min(crowdCap, 110 + stage.activity * 5)
+          ? Math.min(crowdCap, 140 + stage.activity * 6)
           : stage.id >= 7
-            ? Math.min(48, crowdCap)
+            ? Math.min(64, crowdCap)
             : 0,
       night,
       look.accent,
