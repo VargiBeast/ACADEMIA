@@ -189,15 +189,15 @@ function floodlight(THREE, night) {
   return group;
 }
 
-function grandstand(THREE, night) {
+function grandstand(THREE, night, look = {}) {
   const group = new THREE.Group();
-  group.add(box(THREE, 26, 1.2, 7, mat(THREE, "#8d9398"), 0.6));
+  group.add(box(THREE, 26, 1.2, 7, mat(THREE, look.wall || "#8d9398"), 0.6));
   for (let i = 0; i < 5; i++) {
-    const row = box(THREE, 25, 0.45, 1.1, mat(THREE, i % 2 ? "#c1f870" : "#1d3b2c"), 1.4 + i * 0.55);
+    const row = box(THREE, 25, 0.45, 1.1, mat(THREE, i % 2 ? look.accent || "#c1f870" : "#1d3b2c"), 1.4 + i * 0.55);
     row.position.z = -2.4 + i * 1.05;
     group.add(row);
   }
-  const roofMesh = box(THREE, 27, 0.25, 8, mat(THREE, "#2a3338", { metalness: 0.4 }), 6.2);
+  const roofMesh = box(THREE, 27, 0.25, 8, mat(THREE, look.roof || "#2a3338", { metalness: 0.4 }), 6.2);
   group.add(roofMesh);
   if (night) {
     const lamp = box(THREE, 8, 0.2, 0.3, mat(THREE, "#fff4c4", { emissive: "#ffe9a0", emissiveIntensity: 0.8 }), 5.9);
@@ -342,7 +342,7 @@ export function createBuildingMesh(THREE, building, ctx) {
       group.add(floodlight(THREE, night));
       break;
     case "grandstand":
-      group.add(grandstand(THREE, night));
+      group.add(grandstand(THREE, night, look));
       break;
     case "stadium":
       group.add(stadiumBowl(THREE, night, textures, look, academyName));
