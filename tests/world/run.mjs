@@ -270,6 +270,8 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
   });
   assert.equal(missed.frames[0].type, "miss");
   assert.equal(missed.frames[1].type, "goal");
+  assert.equal(missed.frames[0].score.home, 0);
+  assert.equal(missed.frames[1].score.home, 1);
 });
 
 test("core pitch and stadium buildings cannot be removed", () => {
