@@ -172,6 +172,11 @@ function applyThemeTrim(THREE, group, w, d, h, look = {}) {
     const chimney = box(THREE, 0.7, 1.8, 0.7, mat(THREE, "#8d5a4a"), h + 1.4);
     chimney.position.x = w * 0.28;
     group.add(chimney);
+  } else if (theme === "scandinavian" || !theme) {
+    group.add(box(THREE, w + 0.8, 0.22, d + 0.8, mat(THREE, look.roof || "#3f4a3a"), h + 0.18));
+    const beam = box(THREE, 0.16, h * 0.72, 0.16, mat(THREE, "#6b4328"), h * 0.36);
+    beam.position.set(-w / 2 + 0.35, 0, d / 2 + 0.12);
+    group.add(beam);
   }
 }
 
