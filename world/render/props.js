@@ -31,7 +31,7 @@ export function createThemeLandmarks(THREE, look = {}, stage = 1) {
   group.name = "theme-landmarks";
   if (stage < 4) return { group, dispose() {} };
   const accent = look.accent || "#c1f870";
-  if (look.theme === "scandinavian" || look.theme === "historic") {
+  if (look.theme === "scandinavian" || look.theme === "historic" || look.theme === "europeanElite") {
     const pole = new THREE.Mesh(
       new THREE.CylinderGeometry(0.12, 0.14, 9, 8),
       new THREE.MeshStandardMaterial({ color: "#d9dde0", metalness: 0.4 }),
