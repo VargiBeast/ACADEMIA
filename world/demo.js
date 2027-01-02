@@ -1,4 +1,5 @@
 import { createWorld, listStages } from "./index.js";
+import { getStage } from "./logic/stages.js";
 import { createMockSnapshot } from "./mock/simulation-mock.js";
 import { placeableCatalog } from "./logic/placement.js";
 import { createLiveAcademy, simulateAcademyMatch } from "./logic/sim-bridge.js";
@@ -142,6 +143,11 @@ stageInput.addEventListener("input", () => {
   const info = stages[stage - 1];
   stageName.textContent = `${info.id}. ${info.name}`;
   world.setState(snapshotFor(stage));
+  if (getStage(stage).lighting === "night-city") {
+    document.querySelector("#hour").value = "21";
+    world.setTimeOfDay(21);
+    showRoutine();
+  }
   log(`Stage ${info.id}: ${info.summary}`);
 });
 document.querySelector("#night").addEventListener("click", () => {

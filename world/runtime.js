@@ -60,6 +60,7 @@ export async function createRuntime(THREE, container, options = {}) {
   let replayPaused = false;
   let replaySpeed = 1;
   let crowdCheer = 0;
+  let lastStage = snapshot.academy.stage;
 
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none;";
@@ -186,6 +187,10 @@ export async function createRuntime(THREE, container, options = {}) {
     const stage = getStage(snapshot.academy.stage);
     snapshot.stageInfo = stage;
     terrain.setRadius(stage.landRadius);
+    if (stage.id !== lastStage && controls.state.mode === "orbit") {
+      controls.state.radius = Math.max(78, Math.min(148, stage.landRadius * 0.46));
+    }
+    lastStage = stage.id;
     const night = hour < 6.5 || hour > 19.4 || stage.lighting !== "day";
     look = resolveLook(snapshot.academy.theme, snapshot.academy.location);
     for (const building of snapshot.buildings) {

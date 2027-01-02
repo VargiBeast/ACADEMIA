@@ -224,6 +224,12 @@ function stadiumBowl(THREE, night, textures, look = {}) {
     const stand = new THREE.Group();
     stand.add(box(THREE, 70, 8, 10, standMat, 4));
     stand.add(box(THREE, 68, 0.4, 8, seatMat, 5.4));
+    for (let i = 0; i < 4; i++) {
+      const row = box(THREE, 66, 0.28, 1.1, mat(THREE, i % 2 ? look.accent || "#c1f870" : "#1d3b2c"), 2.2 + i * 0.7);
+      row.position.z = -2.4 + i * 1.15;
+      stand.add(row);
+    }
+    stand.add(box(THREE, 72, 0.28, 11, mat(THREE, look.roof || "#2a3338", { metalness: 0.35 }), 8.3));
     stand.position.set(x, 0, z);
     stand.rotation.y = rot;
     group.add(stand);
