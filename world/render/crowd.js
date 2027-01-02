@@ -14,10 +14,13 @@ export function createCrowd(THREE, count, night) {
   const color = new THREE.Color();
   for (let i = 0; i < count; i++) {
     const bank = i % 4;
-    if (bank === 0) dummy.position.set(-36 - (i % 6) * 0.85, 1.6 + (i % 5) * 0.42, -20 + (i % 22) * 1.85);
-    else if (bank === 1) dummy.position.set(36 + (i % 6) * 0.85, 1.6 + (i % 5) * 0.42, -20 + (i % 22) * 1.85);
-    else if (bank === 2) dummy.position.set(-28 + (i % 24) * 2.3, 1.5 + (i % 4) * 0.4, -30 - (i % 3) * 0.7);
-    else dummy.position.set(-28 + (i % 24) * 2.3, 1.5 + (i % 4) * 0.4, 30 + (i % 3) * 0.7);
+    const seat = Math.floor(i / 4);
+    const row = seat % 6;
+    const col = Math.floor(seat / 6);
+    if (bank === 0) dummy.position.set(-38 - row * 0.72, 1.55 + row * 0.38, -22 + (col % 28) * 1.55);
+    else if (bank === 1) dummy.position.set(38 + row * 0.72, 1.55 + row * 0.38, -22 + (col % 28) * 1.55);
+    else if (bank === 2) dummy.position.set(-30 + (col % 32) * 1.85, 1.5 + row * 0.36, -32 - row * 0.7);
+    else dummy.position.set(-30 + (col % 32) * 1.85, 1.5 + row * 0.36, 32 + row * 0.7);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
     color.set(night ? "#e6d3a0" : CROWD_COLORS[i % CROWD_COLORS.length]);

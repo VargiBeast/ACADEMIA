@@ -217,7 +217,7 @@ export async function createRuntime(THREE, container, options = {}) {
     scene.remove(crowd.group);
     scene.remove(vehicles.group);
     crowd.dispose?.();
-    crowd = createCrowd(THREE, stage.id >= 14 ? Math.min(140, 28 + stage.activity * 2) : stage.id >= 7 ? 24 : 0, night);
+    crowd = createCrowd(THREE, stage.id >= 14 ? Math.min(320, 96 + stage.activity * 4) : stage.id >= 7 ? 36 : 0, night);
     vehicles = createVehicles(THREE, stage.id);
     scene.remove(visitors.group);
     visitors = createVisitors(THREE, stage.id, hour);
@@ -419,6 +419,8 @@ export async function createRuntime(THREE, container, options = {}) {
       if (replayProgress >= 1) {
         replayPlaying = false;
         clearReplayCast();
+        scoreboard.setVisible(false);
+        grid.visible = construction.mode === "custom";
       }
     } else {
       if (replayActors.length) clearReplayCast();
@@ -637,11 +639,13 @@ export async function createRuntime(THREE, container, options = {}) {
       if (replayPlaying) {
         ensureReplayCast();
         controls.state.radius = Math.min(controls.state.radius, 54);
+        grid.visible = false;
         scoreboard.setVisible(snapshot.academy.stage >= 14);
         scoreboard.setScore(0, 0);
       } else {
         clearReplayCast();
         scoreboard.setVisible(false);
+        grid.visible = construction.mode === "custom";
       }
       return replay;
     },

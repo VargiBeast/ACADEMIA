@@ -252,6 +252,15 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
   });
   assert.equal(later.frames[0].score.home, 0);
   assert.equal(later.frames[1].score.away, 1);
+  const between = sampleReplay(later, (later.frames[0].t + later.frames[1].t) / 2);
+  assert.ok(between.x > Math.min(later.frames[0].x, later.frames[1].x));
+  assert.ok(between.x < Math.max(later.frames[0].x, later.frames[1].x));
+  const cards = buildReplay({
+    durationMinutes: 70,
+    events: [{ minute: 33, type: "yellow_card", team: "home", playerName: "Ada" }],
+  });
+  assert.notEqual(cards.frames[0].x, 0);
+  assert.equal(cards.frames[0].z, -4);
 });
 
 test("core pitch and stadium buildings cannot be removed", () => {

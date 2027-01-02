@@ -26,7 +26,7 @@ export function buildReplay(matchResult = {}) {
       const point =
         event.x != null || event.y != null
           ? pitchFromShot(event.x, event.y, event.team)
-          : { x: 0, z: 0 };
+          : fallbackPoint(event);
       return {
         index,
         minute: Number(event.minute) || 0,
@@ -56,6 +56,14 @@ export function buildReplay(matchResult = {}) {
   };
 }
 
+function fallbackPoint(event) {
+  const team = event.team === "away" ? -1 : 1;
+  if (event.type === "substitution") return { x: team * 6, z: 22 };
+  if (event.type === "yellow_card" || event.type === "red_card") return { x: team * 8, z: -4 };
+  if (event.type === "penalty_shootout") return { x: 28, z: 0 };
+  return { x: 0, z: 0 };
+}
+
 export function describeEvent(event) {
   if (!event) return "";
   if (event.type === "goal" || event.type === "penalty_goal") {
@@ -75,9 +83,20 @@ export function sampleReplay(replay, progress) {
   if (!replay?.frames?.length) return null;
   const t = Math.min(1, Math.max(0, progress));
   let current = replay.frames[0];
+  let next = null;
   for (const frame of replay.frames) {
     if (frame.t <= t) current = frame;
-    else break;
+    else {
+      next = frame;
+      break;
+    }
   }
-  return current;
+  if (!next || next.t <= current.t) return current;
+  const span = next.t - current.t;
+  const u = Math.min(1, Math.max(0, (t - current.t) / span));
+  return {
+    ...current,
+    x: current.x + (next.x - current.x) * u,
+    z: current.z + (next.z - current.z) * u,
+  };
 }
