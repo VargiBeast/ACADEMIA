@@ -18,6 +18,18 @@ export function createVehicles(THREE, stage) {
       new THREE.MeshStandardMaterial({ color: "#8ec4d6", roughness: 0.2, metalness: 0.3 }),
     );
     cabin.position.set(2.2, 1.7, 0);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: "#1b1f24", roughness: 0.8 });
+    for (const [x, z] of [
+      [-2.1, 1.05],
+      [2.1, 1.05],
+      [-2.1, -1.05],
+      [2.1, -1.05],
+    ]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.22, 8), wheelMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(x, 0.38, z);
+      bus.add(wheel);
+    }
     bus.add(cabin);
     return bus;
   }
