@@ -209,6 +209,10 @@ try {
   await evaluate(cdp, `document.querySelector('#rotatePlace').click()`);
   const rotated = await evaluate(cdp, "document.querySelector('#placeStatus')?.textContent || ''");
   check("custom placement can rotate", /rotate|free plot|Placing|Click/i.test(rotated), rotated);
+  await evaluate(cdp, `document.querySelector('#cancelPlace').click()`);
+  const cancelled = await evaluate(cdp, "document.querySelector('#placeStatus')?.textContent || ''");
+  check("custom placement can cancel", /Custom mode|select a building/i.test(cancelled), cancelled);
+  await evaluate(cdp, `document.querySelector('#startPlace').click()`);
   await evaluate(cdp, `document.querySelector('#exportLayout').click()`);
   const exported = await evaluate(cdp, "document.querySelector('#layoutJson')?.value || ''");
   check("custom layout can be exported", /"buildings"/.test(exported) && /pitch-main|stadium-main/.test(exported), exported.slice(0, 80));
