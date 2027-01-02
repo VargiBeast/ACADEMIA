@@ -316,6 +316,8 @@ test("live academy loads from GROK 2 createSimulation when available", () => {
   assert.equal(live.source, "simulation");
   assert.ok(live.snapshot.players.length >= 1);
   assert.equal(live.snapshot.academy.stage, 7);
+  assert.ok(live.snapshot.date);
+  assert.ok(live.snapshot.season >= 1);
 });
 
 const played = await simulateAcademyMatch(live, { seed: 99, teamSize: 7 });
