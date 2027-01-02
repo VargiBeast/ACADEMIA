@@ -16,7 +16,10 @@ export function createTerrain(THREE, textures, landRadius, look = {}, weather = 
 
   const hills = new THREE.Mesh(
     new THREE.RingGeometry(landRadius + 20, landRadius + 90, 48, 1),
-    new THREE.MeshStandardMaterial({ color: "#3d6b3a", roughness: 1 }),
+    new THREE.MeshStandardMaterial({
+      color: weather === "snow" ? "#d7e2d4" : weather === "rain" ? "#2f5a30" : look.grass || "#3d6b3a",
+      roughness: 1,
+    }),
   );
   hills.rotation.x = -Math.PI / 2;
   hills.position.y = -0.4;
