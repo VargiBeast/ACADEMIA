@@ -86,6 +86,11 @@ export function animateFootballer(actor, t, reducedMotion) {
   } else if (actor.parts.hips) {
     actor.parts.hips.rotation.z = 0;
   }
+  if (actor.activity === "header") {
+    actor.group.position.y = reducedMotion ? 0 : Math.abs(Math.sin(t * 4 + actor.phase)) * 0.42;
+    actor.parts.head.position.y = 0.66 + (reducedMotion ? 0 : Math.abs(Math.sin(t * 4 + actor.phase)) * 0.08);
+    return;
+  }
   if (actor.activity === "celebrate") {
     actor.parts.leftArm.rotation.z = 0.9;
     actor.parts.rightArm.rotation.z = -0.9;
@@ -123,7 +128,7 @@ export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }, hour =
     actor.group.position.x = center.x + Math.cos(angle) * radius * ring;
     actor.group.position.z = center.z + Math.sin(angle) * radius * 0.7 * ring;
     actor.group.rotation.y = -angle + Math.PI / 2;
-    actor.activity = i % 4 === 0 ? "shoot" : "pass";
+    actor.activity = session === "tactics" && i % 5 === 0 ? "header" : i % 4 === 0 ? "shoot" : "pass";
   });
   if (ball) {
     if (shelter) {
