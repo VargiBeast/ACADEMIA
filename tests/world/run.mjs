@@ -24,7 +24,7 @@ import {
 import { createMockSnapshot, createLegacyMock, createMockPlayers } from "../../world/mock/simulation-mock.js";
 import { CAMERA_MODES, CONSTRUCTION_MODES } from "../../world/logic/constants.js";
 import { resolveLook, THEME_LOOKS, LOCATION_LOOKS } from "../../world/logic/themes.js";
-import { buildReplay, pitchFromShot, sampleReplay } from "../../world/logic/replay.js";
+import { buildReplay, pitchFromShot, sampleReplay, replayPose } from "../../world/logic/replay.js";
 import { beginPlace, beginMove, rotateGhost, candidateFromSession, createPlacementSession, placeableCatalog } from "../../world/logic/placement.js";
 import { createLiveAcademy, simulateAcademyMatch } from "../../world/logic/sim-bridge.js";
 import { normalizeTheme } from "../../world/logic/snapshot.js";
@@ -272,6 +272,9 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
   assert.equal(missed.frames[1].type, "goal");
   assert.equal(missed.frames[0].score.home, 0);
   assert.equal(missed.frames[1].score.home, 1);
+  assert.equal(replayPose({ type: "goal", team: "home", playerId: "h1" }, { id: "h2", role: "FW" }, "home"), "celebrate");
+  assert.equal(replayPose({ type: "miss", team: "home", playerId: "h1" }, { id: "h1", role: "FW" }, "home"), "shoot");
+  assert.equal(replayPose({ type: "save", team: "away", playerId: "gk2" }, { id: "gk2", role: "GK" }, "away"), "keeper");
 });
 
 test("core pitch and stadium buildings cannot be removed", () => {

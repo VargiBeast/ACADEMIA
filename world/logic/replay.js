@@ -93,6 +93,17 @@ export function describeEvent(event) {
   return `${event.minute || 0}' ${event.type}`;
 }
 
+export function replayPose(frame, player = {}, team = "home") {
+  const type = frame?.type;
+  const scoring = type === "goal" || type === "penalty_goal";
+  if (scoring && frame.team === team) return "celebrate";
+  const focused = Boolean(frame?.playerId && player.id === frame.playerId);
+  if (focused && (scoring || type === "miss")) return "shoot";
+  if (focused && type === "save") return "keeper";
+  if (player.role === "GK") return "keeper";
+  return "pass";
+}
+
 export function sampleReplay(replay, progress) {
   if (!replay?.frames?.length) return null;
   const t = Math.min(1, Math.max(0, progress));

@@ -13,7 +13,7 @@ import {
   cancelPlacement,
   candidateFromSession,
 } from "./logic/placement.js";
-import { sampleReplay } from "./logic/replay.js";
+import { sampleReplay, replayPose } from "./logic/replay.js";
 import { createTextureFactory } from "./render/textures.js";
 import { createSky } from "./render/sky.js";
 import { createTerrain, createPath } from "./render/terrain.js";
@@ -439,22 +439,19 @@ export async function createRuntime(THREE, container, options = {}) {
           if (home === actor) {
             home.group.position.x = frame.x * 0.78;
             home.group.position.z = frame.z * 0.78;
-            home.activity =
-              (frame.type === "goal" || frame.type === "penalty_goal") && frame.team !== "away" ? "celebrate" : "pass";
+            home.activity = replayPose(frame, home.player, "home");
             return;
           }
           home.group.position.x = -18 + row * 8 + frame.x * 0.18;
           home.group.position.z = -12 + col * 8 + frame.z * 0.12;
-          home.activity =
-            (frame.type === "goal" || frame.type === "penalty_goal") && frame.team !== "away" ? "celebrate" : "pass";
+          home.activity = replayPose(frame, home.player, "home");
         });
         replayActors.forEach((away, i) => {
           const row = Math.floor(i / 4);
           const col = i % 4;
           away.group.position.x = 18 - row * 8 + frame.x * 0.18;
           away.group.position.z = 12 - col * 8 + frame.z * 0.12;
-          away.activity =
-            frame.team === "away" && (frame.type === "goal" || frame.type === "penalty_goal") ? "celebrate" : "pass";
+          away.activity = replayPose(frame, away.player, "away");
         });
       }
       if (replayProgress >= 1) {
