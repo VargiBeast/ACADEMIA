@@ -214,6 +214,10 @@ try {
   check("custom layout can be imported", /Imported/.test(imported), imported);
   await screenshot(cdp, "placement-grid-desktop");
 
+  await evaluate(cdp, `document.querySelector('#loadSim').click()`);
+  await delay(800);
+  const liveLog = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
+  check("live academy can be loaded", /Loaded simulation academy/.test(liveLog), liveLog);
   await evaluate(cdp, `document.querySelector('#playMatch').click()`);
   await delay(1200);
   const scoreline = await evaluate(cdp, "document.querySelector('#scoreline')?.textContent || ''");
