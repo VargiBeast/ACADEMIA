@@ -174,6 +174,11 @@ try {
   await screenshot(cdp, "morning-fitness");
   const morningRoutine = await evaluate(cdp, "document.querySelector('#routine')?.textContent || ''");
   check("morning fitness routine is named", /fitness|cones/i.test(morningRoutine), morningRoutine);
+  await evaluate(cdp, `document.querySelector('#hour').value = 13; document.querySelector('#hour').dispatchEvent(new Event('input'));`);
+  await delay(500);
+  await screenshot(cdp, "afternoon-tactics");
+  const tacticsRoutine = await evaluate(cdp, "document.querySelector('#routine')?.textContent || ''");
+  check("afternoon tactics routine is named", /tactics|rondo/i.test(tacticsRoutine), tacticsRoutine);
   await evaluate(cdp, `document.querySelector('#hour').value = 16.5; document.querySelector('#hour').dispatchEvent(new Event('input'));`);
   await delay(400);
   await evaluate(cdp, `document.querySelector('#weather').value='snow'; document.querySelector('#weather').dispatchEvent(new Event('change'));`);
