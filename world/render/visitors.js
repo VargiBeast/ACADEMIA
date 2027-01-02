@@ -12,7 +12,12 @@ export function createVisitors(THREE, stage, hour = 16) {
       new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? "#f0c14a" : i % 2 ? "#d9dde0" : "#c44536" }),
     );
     body.position.y = 0.7;
-    person.add(body);
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 6, 6),
+      new THREE.MeshStandardMaterial({ color: "#e0b089" }),
+    );
+    head.position.y = 1.38;
+    person.add(body, head);
     group.add(person);
     people.push({
       mesh: person,
