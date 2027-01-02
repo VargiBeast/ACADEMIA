@@ -133,4 +133,5 @@ Browser checks should load `/world/demo.html`, switch stages, and exercise camer
 - Match replay follows shot coordinates with both squads on the pitch; later stages use GROK 2's 11-a-side matches
 - Custom placement in the demo supports place, move, rotate, cancel, remove, undo, redo, export and import; Codex still owns the in-game construction screens
 - Later stages split training across the main and youth pitches; replay still follows event coordinates rather than a full tracking feed
+- Stadium stages show a pitch-side scoreboard during replay; the demo HUD remains the accessible score readout
 - Root campus tab integration remains for Codex
