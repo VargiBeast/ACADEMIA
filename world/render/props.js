@@ -106,7 +106,8 @@ export function createScoreboard(THREE) {
   );
   post.position.y = 2.1;
   group.add(board, post);
-  group.position.set(0, 0, -34);
+  group.position.set(0, 0, -30);
+  group.scale.setScalar(1.15);
   group.visible = false;
 
   function paint(home = 0, away = 0) {
