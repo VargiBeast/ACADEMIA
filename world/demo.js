@@ -419,6 +419,12 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
     document.querySelector("#removeBuild")?.click();
   }
+  if (event.key === " " || event.key === "Spacebar") {
+    event.preventDefault();
+    const hud = document.querySelector("#hud");
+    if (hud && /paused/.test(hud.textContent)) document.querySelector("#resumeReplay")?.click();
+    else document.querySelector("#pauseReplay")?.click();
+  }
 });
 document.querySelector("#resetCam").addEventListener("click", () => world.resetCamera?.());
 document.querySelector("#cinematic").addEventListener("click", () => world.setCameraMode("cinematic"));
