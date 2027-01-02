@@ -366,7 +366,15 @@ document.querySelector("#importLayout").addEventListener("click", () => {
       academy: { ...snap.academy, stage: payload.stage || snap.academy.stage, theme: payload.theme || snap.academy.theme, location: payload.location || snap.academy.location },
       buildings: payload.buildings,
     });
+    if (payload.stage) {
+      stageInput.value = String(payload.stage);
+      const info = stages[Number(payload.stage) - 1];
+      if (info) stageName.textContent = `${info.id}. ${info.name}`;
+    }
+    if (payload.theme) document.querySelector("#theme").value = payload.theme;
+    if (payload.location) document.querySelector("#location").value = payload.location;
     persistLayout();
+    showSeason();
     log(`Imported ${payload.buildings.length} buildings`);
   } catch (error) {
     log(`Import failed: ${error.message}`);
