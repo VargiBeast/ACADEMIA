@@ -29,8 +29,13 @@ export function createTrainingProps(THREE) {
       board.visible = routine === "tactics";
       stand.visible = routine === "tactics";
       cones.forEach((cone, i) => {
-        cone.position.z = routine === "tactics" ? -6 : 8;
-        cone.position.x = routine === "tactics" ? -8 + (i % 3) * 8 : -10 + i * 4;
+        if (routine === "fitness") {
+          cone.position.x = i < 3 ? -22 : 22;
+          cone.position.z = ((i % 3) - 1) * 5;
+        } else {
+          cone.position.z = routine === "tactics" ? -6 : 8;
+          cone.position.x = routine === "tactics" ? -8 + (i % 3) * 8 : -10 + i * 4;
+        }
       });
     },
     dispose() {
