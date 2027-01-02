@@ -241,13 +241,14 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
     score: { home: 1, away: 0 },
     events: [{ minute: 14, type: "goal", team: "home", playerName: "Ada", x: 88, y: 50 }],
   });
-  assert.equal(replay.frames.length, 1);
-  assert.ok(replay.frames[0].x > 10);
+  assert.equal(replay.frames[0].type, "kickoff");
+  assert.ok(replay.frames.some((frame) => frame.type === "goal" && frame.x > 10));
+  assert.equal(replay.frames.at(-1).type, "fulltime");
   const mid = pitchFromShot(50, 50, "home");
   assert.ok(Math.abs(mid.x) < 0.01);
   const awayShot = pitchFromShot(88, 50, "away");
   assert.ok(awayShot.x < -10);
-  assert.equal(sampleReplay(replay, 1).type, "goal");
+  assert.equal(sampleReplay(replay, 1).type, "fulltime");
   assert.equal(sampleReplay(replay, 1).score.home, 1);
   const later = buildReplay({
     durationMinutes: 70,
@@ -256,8 +257,10 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
       { minute: 22, type: "goal", team: "away", playerName: "Bo", x: 18, y: 44 },
     ],
   });
-  assert.equal(later.frames[0].score.home, 0);
-  assert.equal(later.frames[1].score.away, 1);
+  const laterSave = later.frames.find((frame) => frame.type === "save");
+  const laterGoal = later.frames.find((frame) => frame.type === "goal");
+  assert.equal(laterSave.score.home, 0);
+  assert.equal(laterGoal.score.away, 1);
   const between = sampleReplay(later, (later.frames[0].t + later.frames[1].t) / 2);
   assert.ok(between.x > Math.min(later.frames[0].x, later.frames[1].x));
   assert.ok(between.x < Math.max(later.frames[0].x, later.frames[1].x));
@@ -265,17 +268,19 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
     durationMinutes: 70,
     events: [{ minute: 33, type: "yellow_card", team: "home", playerName: "Ada" }],
   });
-  assert.notEqual(cards.frames[0].x, 0);
-  assert.equal(cards.frames[0].z, -4);
+  const cardFrame = cards.frames.find((frame) => frame.type === "yellow_card");
+  assert.notEqual(cardFrame.x, 0);
+  assert.equal(cardFrame.z, -4);
   const missed = buildReplay({
     durationMinutes: 70,
     events: [{ minute: 20, type: "goal", team: "home", x: 88, y: 50 }],
     shotMap: [{ minute: 12, team: "away", outcome: "missed", x: 18, y: 40, playerId: "a1" }],
   });
-  assert.equal(missed.frames[0].type, "miss");
-  assert.equal(missed.frames[1].type, "goal");
-  assert.equal(missed.frames[0].score.home, 0);
-  assert.equal(missed.frames[1].score.home, 1);
+  const missedShot = missed.frames.find((frame) => frame.type === "miss");
+  const missedGoal = missed.frames.find((frame) => frame.type === "goal");
+  assert.equal(missedShot.score.home, 0);
+  assert.equal(missedGoal.score.home, 1);
+  assert.ok(missed.frames.indexOf(missedShot) < missed.frames.indexOf(missedGoal));
   assert.equal(replayPose({ type: "goal", team: "home", playerId: "h1" }, { id: "h2", role: "FW" }, "home"), "celebrate");
   assert.equal(replayPose({ type: "miss", team: "home", playerId: "h1" }, { id: "h1", role: "FW" }, "home"), "shoot");
   assert.equal(replayPose({ type: "save", team: "away", playerId: "gk2" }, { id: "gk2", role: "GK" }, "away"), "keeper");
@@ -285,14 +290,16 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
     events: [{ minute: 20, type: "goal", team: "home", x: 88, y: 50 }],
     shotMap: [{ minute: 8, team: "home", outcome: "saved", x: 84, y: 46, playerId: "h9" }],
   });
-  assert.equal(saved.frames[0].type, "save");
-  assert.equal(saved.frames[0].score.home, 0);
+  const savedFrame = saved.frames.find((frame) => frame.type === "save");
+  assert.equal(savedFrame.score.home, 0);
   const subbed = buildReplay({
     durationMinutes: 70,
     events: [{ minute: 60, type: "substitution", team: "home", playerOutId: "h11", playerOutName: "Ada", playerInId: "h12", playerInName: "Bo" }],
   });
-  assert.equal(subbed.frames[0].playerOutId, "h11");
-  assert.match(subbed.frames[0].label, /Sub Bo for Ada/);
+  const subFrame = subbed.frames.find((frame) => frame.type === "substitution");
+  assert.equal(subFrame.playerOutId, "h11");
+  assert.match(subFrame.label, /Sub Bo for Ada/);
+  assert.ok(saved.frames.some((frame) => frame.type === "halftime"));
 });
 
 test("core pitch and stadium buildings cannot be removed", () => {

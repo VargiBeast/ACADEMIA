@@ -41,8 +41,17 @@ export function buildReplay(matchResult = {}) {
       }
     }
   }
-  events.sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
   const duration = Math.max(1, Number(matchResult.durationMinutes) || 70);
+  if (!events.some((event) => event.type === "kickoff")) {
+    events.push({ minute: 0, type: "kickoff", team: "home", x: 50, y: 50 });
+  }
+  if (duration >= 40 && !events.some((event) => event.type === "halftime")) {
+    events.push({ minute: duration / 2, type: "halftime", team: "home", x: 50, y: 50 });
+  }
+  if (!events.some((event) => event.type === "fulltime")) {
+    events.push({ minute: duration, type: "fulltime", team: "home", x: 50, y: 50 });
+  }
+  events.sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
   const running = { home: 0, away: 0 };
   const frames = events
     .filter((event) => event && event.type)
@@ -91,6 +100,7 @@ function fallbackPoint(event) {
   if (event.type === "substitution") return { x: team * 6, z: 22 };
   if (event.type === "yellow_card" || event.type === "red_card") return { x: team * 8, z: -4 };
   if (event.type === "penalty_shootout") return { x: 28, z: 0 };
+  if (event.type === "kickoff" || event.type === "halftime" || event.type === "fulltime") return { x: 0, z: 0 };
   return { x: 0, z: 0 };
 }
 
@@ -107,6 +117,9 @@ export function describeEvent(event) {
     return `${event.minute}' Sub ${event.playerInName || ""} for ${event.playerOutName || ""}`.trim();
   }
   if (event.type === "penalty_shootout") return `Penalties ${event.home}-${event.away}`;
+  if (event.type === "kickoff") return "Kick-off";
+  if (event.type === "halftime") return "Half time";
+  if (event.type === "fulltime") return "Full time";
   return `${event.minute || 0}' ${event.type}`;
 }
 
