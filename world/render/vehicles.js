@@ -31,6 +31,12 @@ export function createVehicles(THREE, stage) {
       bus.add(wheel);
     }
     bus.add(cabin);
+    const lampMat = new THREE.MeshStandardMaterial({ color: "#f4f1c8", emissive: "#f4f1c8", emissiveIntensity: 0.55 });
+    for (const z of [-0.7, 0.7]) {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.28), lampMat);
+      lamp.position.set(3.22, 1.15, z);
+      bus.add(lamp);
+    }
     return bus;
   }
 
@@ -60,6 +66,12 @@ export function createVehicles(THREE, stage) {
       car.add(wheel);
     }
     car.add(body, cabin);
+    const lampMat = new THREE.MeshStandardMaterial({ color: "#f4f1c8", emissive: "#f4f1c8", emissiveIntensity: 0.45 });
+    for (const z of [-0.52, 0.52]) {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.22), lampMat);
+      lamp.position.set(1.72, 0.72, z);
+      car.add(lamp);
+    }
     return car;
   }
 
