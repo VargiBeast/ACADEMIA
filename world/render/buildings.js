@@ -415,6 +415,11 @@ export function createBuildingMesh(THREE, building, ctx) {
           group.add(post);
         }
       }
+      for (const z of [-24, 24]) {
+        const rail = box(THREE, 68, 0.08, 0.08, postMat, 1.7);
+        rail.position.z = z;
+        group.add(rail);
+      }
       break;
     }
     case "busStation":
