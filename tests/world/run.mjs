@@ -351,6 +351,7 @@ test("simulateMatch events become a playable 3D replay", () => {
   assert.ok(played.replay.frames.some((frame) => frame.type === "miss" || frame.type === "goal" || frame.type === "save"));
   assert.ok(played.replay.score.home + played.replay.score.away >= 0);
   assert.ok(played.replay.teamSize === 7 || played.replay.teamSize === 11);
+  assert.ok(played.replay.frames.some((frame) => frame.type === "substitution" || frame.type === "goal" || frame.type === "save" || frame.type === "miss"));
 });
 
 const senior = await createLiveAcademy({ seed: 20260701, stage: 14 });
