@@ -85,6 +85,9 @@ export function createSky(THREE, scene) {
       const angle = ((t - 6) / 12) * Math.PI;
       sun.position.set(Math.cos(angle) * 220, Math.sin(angle) * 160 + 20, -80);
       clouds.visible = weather !== "clear" || t > 7;
+      clouds.children.forEach((cloud) => {
+        cloud.scale.setScalar(weather === "rain" || weather === "snow" ? 1.35 : weather === "cloudy" ? 1.15 : 1);
+      });
     },
     update(dt, reducedMotion) {
       if (reducedMotion) return;

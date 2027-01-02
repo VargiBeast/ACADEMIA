@@ -314,6 +314,12 @@ export function createBuildingMesh(THREE, building, ctx) {
       lot.rotation.x = -Math.PI / 2;
       lot.position.y = 0.05;
       group.add(lot);
+      const lineMat = mat(THREE, "#f4f7f2");
+      for (let i = -2; i <= 2; i++) {
+        const line = box(THREE, 0.12, 0.04, 6.4, lineMat, 0.08);
+        line.position.set(i * 4.2, 0, 0);
+        group.add(line);
+      }
       break;
     }
     case "pool": {

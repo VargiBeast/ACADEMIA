@@ -219,7 +219,13 @@ export async function createRuntime(THREE, container, options = {}) {
     scene.remove(crowd.group);
     scene.remove(vehicles.group);
     crowd.dispose?.();
-    crowd = createCrowd(THREE, stage.id >= 14 ? Math.min(320, 96 + stage.activity * 4) : stage.id >= 7 ? 36 : 0, night, look.accent);
+    const crowdCap = qualityInfo.resolved === "low" ? 48 : qualityInfo.resolved === "medium" ? 180 : 320;
+    crowd = createCrowd(
+      THREE,
+      stage.id >= 14 ? Math.min(crowdCap, 96 + stage.activity * 4) : stage.id >= 7 ? Math.min(36, crowdCap) : 0,
+      night,
+      look.accent,
+    );
     vehicles = createVehicles(THREE, stage.id);
     scene.remove(visitors.group);
     visitors = createVisitors(THREE, stage.id, hour);
@@ -523,6 +529,7 @@ export async function createRuntime(THREE, container, options = {}) {
       qualityInfo = resolveQuality(quality, { ...hintsFromWindow(), lowPower: options.lowPower });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityInfo.preset.pixelRatio));
       renderer.shadowMap.enabled = qualityInfo.preset.shadows;
+      rebuild();
       resize();
     },
     pause() {

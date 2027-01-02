@@ -18,7 +18,7 @@ export function createFallbackWorld(container, options = {}) {
         <h2>${stage.id}. ${stage.name}</h2>
         <p>${stage.summary}</p>
         <p>${snapshot.buildings.length} buildings · ${snapshot.players.length} players</p>
-        <p>${snapshot.academy.theme} · ${snapshot.academy.location} · ${snapshot.settings.weather || "clear"}</p>
+        <p>${snapshot.academy.theme} · ${snapshot.academy.location} · ${snapshot.settings.weather || "clear"} · ${Math.round(snapshot.settings.timeOfDay ?? 16)}:00</p>
       </div>`;
     root.setAttribute("aria-label", `${snapshot.academy.name} stage ${stage.id}: ${stage.name}`);
   }
@@ -37,9 +37,18 @@ export function createFallbackWorld(container, options = {}) {
     },
     previewUpgrade() {},
     setConstructionMode() {},
-    setTheme() {},
-    setWeather() {},
-    setTimeOfDay() {},
+    setTheme(theme) {
+      snapshot.academy.theme = theme;
+      paint();
+    },
+    setWeather(weather) {
+      snapshot.settings.weather = weather;
+      paint();
+    },
+    setTimeOfDay(hour) {
+      snapshot.settings.timeOfDay = hour;
+      paint();
+    },
     setQuality() {},
     setReducedMotion() {},
     pause() {},
