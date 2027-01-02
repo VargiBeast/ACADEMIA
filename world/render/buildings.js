@@ -119,7 +119,7 @@ function pitchMesh(THREE, building, textures, pitchKind) {
 
 function timberHall(THREE, w, d, h, wall, roofColor, textures, look = {}) {
   const group = new THREE.Group();
-  const wood = look.theme === "scandinavian" || look.theme === "historic" || !look.theme;
+  const wood = look.theme === "scandinavian" || look.theme === "historic" || look.theme === "japanese" || !look.theme;
   group.add(box(THREE, w, h, d, mat(THREE, wall, wood ? { map: textures.wood() } : { roughness: 0.62 })));
   const r = roof(THREE, w, d, roofColor);
   r.position.y = h + 1.1;
