@@ -19,6 +19,7 @@ export function createFallbackWorld(container, options = {}) {
         <p>${stage.summary}</p>
         <p>${snapshot.buildings.length} buildings · ${snapshot.players.length} players</p>
         <p>${snapshot.academy.theme} · ${snapshot.academy.location} · ${snapshot.settings.weather || "clear"} · ${Math.round(snapshot.settings.timeOfDay ?? 16)}:00</p>
+        <p>Season ${snapshot.season || 1} · ${snapshot.date || "2027-01-01"}</p>
         <p>${snapshot.buildings.slice(0, 8).map((b) => b.type).join(", ")}</p>
       </div>`;
     root.setAttribute("aria-label", `${snapshot.academy.name} stage ${stage.id}: ${stage.name}`);
