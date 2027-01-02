@@ -238,7 +238,10 @@ export async function createRuntime(THREE, container, options = {}) {
     scene.remove(landmarks.group);
     landmarks = createThemeLandmarks(THREE, look, stage.id);
     scene.add(landmarks.group);
-    scene.fog.color.set(hour < 6.5 || hour > 19.4 ? "#1a2740" : "#c9d7c4");
+    scene.fog.color.set(hour < 6.5 || hour > 19.4 ? "#1a2740" : weatherName === "rain" ? "#8aa0a8" : "#c9d7c4");
+    const morningMist = hour >= 6.5 && hour < 9 && weatherName !== "wind";
+    scene.fog.near = morningMist ? 36 : weatherName === "rain" || weatherName === "snow" ? 58 : 90;
+    scene.fog.far = morningMist ? 150 : weatherName === "rain" || weatherName === "snow" ? 210 : 280;
     scene.remove(crowd.group);
     scene.remove(vehicles.group);
     crowd.dispose?.();
