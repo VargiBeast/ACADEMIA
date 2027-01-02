@@ -67,6 +67,17 @@ export function createTerrain(THREE, textures, landRadius, look = {}, weather = 
       const radius = landRadius + 38 + (i % 3) * 8;
       tower.position.set(Math.cos(angle) * radius, h / 2 - 1, Math.sin(angle) * radius);
       group.add(tower);
+      const winMat = new THREE.MeshStandardMaterial({
+        color: "#f3d48a",
+        emissive: "#f3d48a",
+        emissiveIntensity: 0.35,
+        roughness: 0.3,
+      });
+      for (let row = 0; row < 3; row++) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, 0.12), winMat);
+        win.position.set(tower.position.x, 6 + row * 5, tower.position.z + 4.6);
+        group.add(win);
+      }
     }
   }
 
