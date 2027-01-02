@@ -94,7 +94,9 @@ export function candidateFromSession(session, existingId) {
 export function placeableCatalog() {
   return PLACEABLE_TYPES.map((type) => ({
     type,
-    label: type.replace(/[A-Z]/g, (ch) => ` ${ch.toLowerCase()}`),
+    label: type
+      .replace(/[A-Z]/g, (ch) => ` ${ch.toLowerCase()}`)
+      .replace(/^./, (ch) => ch.toUpperCase()),
     footprint: BUILDING_TYPES[type],
   }));
 }
