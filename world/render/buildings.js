@@ -254,7 +254,10 @@ export function createBuildingMesh(THREE, building, ctx) {
   const group = new THREE.Group();
   group.userData.buildingId = building.id;
   group.userData.buildingType = building.type;
-  const timber = stage < 11 && look.theme !== "manhattan" && look.theme !== "futuristic";
+  const timber =
+    look.theme !== "manhattan" &&
+    look.theme !== "futuristic" &&
+    (stage < 11 || look.theme === "scandinavian" || look.theme === "historic" || look.theme === "japanese" || look.theme === "mediterranean");
   const wall = look.wall || (timber ? "#8d5a34" : "#d7d2c6");
   const roofColor = look.roof || (timber ? "#3f4a3a" : "#2c3538");
 

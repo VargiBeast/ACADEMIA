@@ -151,9 +151,14 @@ stageInput.addEventListener("input", () => {
   stageName.textContent = `${info.id}. ${info.name}`;
   world.setState(snapshotFor(stage));
   showSeason();
+  const hourInput = document.querySelector("#hour");
   if (getStage(stage).lighting === "night-city") {
-    document.querySelector("#hour").value = "21";
+    hourInput.value = "21";
     world.setTimeOfDay(21);
+    showRoutine();
+  } else if (hourInput.value === "21") {
+    hourInput.value = "16.5";
+    world.setTimeOfDay(16.5);
     showRoutine();
   }
   log(`Stage ${info.id}: ${info.summary}`);
