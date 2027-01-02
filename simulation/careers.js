@@ -7,6 +7,7 @@ import { RARITY_TIERS } from "../data/football/presets.js";
 import { classifyRarity } from "./attributes.js";
 import { calculatePlayerValuation } from "./economy.js";
 import { clamp, createRng, nextStableId } from "./rng.js";
+import { ensureStaffNpcData } from "./staff.js";
 
 const POST_CAREER_ROLES = [
   "coach",
@@ -153,16 +154,18 @@ export function simulateGraduateSeason(state, rng) {
       if (!grad.returnedToAcademy && grad.academyRelationship >= 70 && grad.age <= 55 && rng.chance(0.06)) {
         grad.returnedToAcademy = true;
         const role = grad.career.postCareerRole || rng.pick(["coach", "scout", "mentor"]);
-        const newMember = {
+        const newMember = ensureStaffNpcData({
           id: nextStableId(state, "stf"),
           name: grad.name,
-          role: role === "mentor" ? "coach" : role,
+          role: role === "mentor" || !["coach", "scout", "medical", "analyst", "receptionist", "groundskeeper"].includes(role) ? "coach" : role,
+          nationality: grad.nationality || state.academy?.country || "NO",
           ability: clamp(Math.round(grad.career.peakAbility * 0.55), 40, 99),
           salaryWeekly: Math.round(180 + grad.career.peakAbility * 1.4),
           loyalty: grad.academyRelationship,
           isFormerGraduate: true,
           graduateId: grad.id,
-        };
+          siteId: state.activeSiteId || "site_000001",
+        }, state.activeSiteId || "site_000001", rng);
         if (state.staff.length < maxStaff) {
           state.staff.push(newMember);
         } else {

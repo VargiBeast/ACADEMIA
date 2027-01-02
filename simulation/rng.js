@@ -117,7 +117,8 @@ export function createRng(seedOrState) {
 }
 
 export function clamp(val, min, max) {
-  return val < min ? min : val > max ? max : val;
+  const out = val < min ? min : val > max ? max : val;
+  return Object.is(out, -0) ? 0 : out;
 }
 
 export function nextStableId(state, prefix) {

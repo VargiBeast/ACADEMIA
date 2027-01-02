@@ -1,7 +1,7 @@
 // /data/football/presets.js
 // Rarity tiers, automation departments & presets, facility stages, coaching licenses.
 
-export const SCHEMA_VERSION = "2.0.0";
+export const SCHEMA_VERSION = "2.1.0";
 
 export const RARITY_TIERS = [
   { id: "common", label: "Common", minScore: 0, color: "#94a3b8", rewardCash: 500 },
@@ -98,4 +98,41 @@ export const TRAINING_FOCUSES = {
   finishing: { label: "Attacking & Finishing", attrs: ["finishing", "composure", "dribbling", "firstTouch", "anticipation"], multiplier: 1.45 },
   defending: { label: "Defensive Organization", attrs: ["tackling", "marking", "positioning", "heading", "concentration"], multiplier: 1.45 },
   recovery: { label: "Rest & Education Focus", groups: ["mental"], multiplier: 0.55, fatigueRecovery: 28, educationBoost: 6 },
+};
+
+export const STAFF_ROLES = {
+  coach: { id: "coach", label: "Youth Coach", baseSalary: 220, hireFeeMult: 6, defaultZone: "pitch_sideline", defaultActivity: "coaching" },
+  scout: { id: "scout", label: "Talent Scout", baseSalary: 190, hireFeeMult: 5, defaultZone: "reception", defaultActivity: "observing" },
+  medical: { id: "medical", label: "Physio & Medical", baseSalary: 210, hireFeeMult: 6, defaultZone: "medical_tent", defaultActivity: "treating" },
+  analyst: { id: "analyst", label: "Performance Analyst", baseSalary: 200, hireFeeMult: 5, defaultZone: "clubhouse", defaultActivity: "analyzing" },
+  receptionist: { id: "receptionist", label: "Admissions Receptionist", baseSalary: 160, hireFeeMult: 4, defaultZone: "reception", defaultActivity: "welcoming" },
+  groundskeeper: { id: "groundskeeper", label: "Groundskeeper", baseSalary: 150, hireFeeMult: 4, defaultZone: "pitch_edge", defaultActivity: "maintaining" },
+};
+
+// Maps country codes to Grok 1's exact THEMES and LOCATIONS constants (world/logic/constants.js)
+export const COUNTRY_WORLD_DEFAULTS = {
+  NO: { theme: "scandinavian", location: "rural-trondheim" },
+  SE: { theme: "scandinavian", location: "norwegian-mountain" },
+  DK: { theme: "scandinavian", location: "rural-trondheim" },
+  ES: { theme: "mediterranean", location: "coastal-barcelona" },
+  PT: { theme: "mediterranean", location: "coastal-barcelona" },
+  IT: { theme: "historic", location: "coastal-barcelona" },
+  GB: { theme: "europeanElite", location: "london" },
+  DE: { theme: "europeanElite", location: "swiss-alps" },
+  FR: { theme: "europeanElite", location: "london" },
+  NL: { theme: "europeanElite", location: "london" },
+  HR: { theme: "mediterranean", location: "coastal-barcelona" },
+  BR: { theme: "brazilian", location: "rio" },
+  AR: { theme: "brazilian", location: "rio" },
+  UY: { theme: "brazilian", location: "rio" },
+  CO: { theme: "brazilian", location: "rio" },
+  US: { theme: "manhattan", location: "central-manhattan" },
+  MX: { theme: "brazilian", location: "rio" },
+  JP: { theme: "japanese", location: "tokyo" },
+  KR: { theme: "futuristic", location: "tokyo" },
+  MA: { theme: "middleEasternLuxury", location: "dubai" },
+  NG: { theme: "brazilian", location: "rio" },
+  SN: { theme: "brazilian", location: "rio" },
+  GH: { theme: "brazilian", location: "rio" },
+  AU: { theme: "mediterranean", location: "private-island" },
 };

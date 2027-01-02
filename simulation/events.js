@@ -6,6 +6,7 @@
 import { EVENT_TEMPLATES } from "../data/football/events.js";
 import { createRng, clamp, nextStableId } from "./rng.js";
 import { createPlayer } from "./player.js";
+import { ensureStaffNpcData } from "./staff.js";
 
 export function generateEvents(state, options = {}) {
   const rng = options.rng || createRng(state.rng || state.seed || 777);
@@ -187,16 +188,18 @@ export function resolveEvent(state, eventId, choiceId, rngOpt) {
     if (grad && !grad.returnedToAcademy) {
       grad.returnedToAcademy = true;
       const maxStaff = Math.min(12, 4 + Math.floor((state.academy.stage || 1) / 2));
-      const legendStaff = {
+      const legendStaff = ensureStaffNpcData({
         id: nextStableId(state, "stf"),
         name: grad.name,
-        role: fx.returnGraduateAsRole,
+        role: ["coach", "scout", "medical", "analyst", "receptionist", "groundskeeper"].includes(fx.returnGraduateAsRole) ? fx.returnGraduateAsRole : "coach",
+        nationality: grad.nationality || state.academy?.country || "NO",
         ability: clamp(Math.round(grad.career.peakAbility * 0.6), 45, 99),
         salaryWeekly: 320,
         loyalty: 90,
         isFormerGraduate: true,
         graduateId: grad.id,
-      };
+        siteId: state.activeSiteId || "site_000001",
+      }, state.activeSiteId || "site_000001", rng);
       if (state.staff.length < maxStaff) {
         state.staff.push(legendStaff);
       } else {
