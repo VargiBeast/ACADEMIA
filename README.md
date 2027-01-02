@@ -14,7 +14,7 @@ Start on a dirt pitch in Trondheim with seven players and €8,000. Move with WA
 
 ## Technical notes
 
-No runtime package installation or backend. Serve the root with `python3 -m http.server 8199`. Simulation and placement use portable data and seeded rules in core. The scene and interface consume those rules. The service worker precaches the playable files. The deployment workflow stamps its cache with the Git commit.
+No runtime package installation or backend. Serve the root with `python3 -m http.server 8199`. Simulation and placement use portable data and seeded rules in core. The scene and interface consume those rules. The service worker precaches the playable files. GitHub Pages publishes main from the repository root. CI checks the code on every push. A separate manual Actions deployment is available for recovery. Both use the same offline files.
 
 Run `npm test` with Node 22+ for logic, save migration, replay and long-run tests. With the server running, Chromium at /usr/bin/chromium and the Python playwright package installed, run `python3 tests/browser.py` for mobile fallback and offline checks and `python3 tests/webgl.py` for the 3D smoke test. Both accept an optional HTTP URL and use disposable browser profiles. The skyline screenshot uses sandbox funds.
 

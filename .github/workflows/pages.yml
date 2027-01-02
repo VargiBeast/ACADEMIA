@@ -22,13 +22,13 @@ jobs:
         run: |
           for file in core/*.js scene/*.js ui/*.js sw.js; do node --check "$file"; done
           mkdir site
-          cp -r core scene ui public index.html app.webmanifest sw.js site/
-          sed -i "s/academia-free-1/academia-free-$GITHUB_SHA/" site/sw.js
+          cp -r 404.html core scene ui public index.html app.webmanifest sw.js site/
+          node tests/shell.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
   publish:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     needs: verify
     runs-on: ubuntu-latest
     permissions:

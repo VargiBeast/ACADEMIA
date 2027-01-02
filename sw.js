@@ -17,7 +17,7 @@ const assets = [
   "public/type.woff2",
   "public/map.svg",
 ];
-const cache = "academia-free-1";
+const cache = "academia-free-2";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -33,18 +33,27 @@ self.onactivate = (e) =>
       await self.clients.claim();
     })(),
   );
+// Check the published files on a new session even when branch publishing
+// leaves the worker itself unchanged. Never cache GitHub error responses.
 self.onfetch = (e) => {
   if (
-    e.request.method === "GET" &&
-    e.request.url.startsWith(self.registration.scope)
+    e.request.method !== "GET" ||
+    !e.request.url.startsWith(self.registration.scope)
   )
-    e.respondWith(
-      caches
-        .open(cache)
-        .then(
-          async (c) =>
-            (await c.match(e.request, { ignoreSearch: true })) ||
-            fetch(e.request),
-        ),
-    );
+    return;
+  e.respondWith(
+    (async () => {
+      const c = await caches.open(cache),
+        local = await c.match(e.request, { ignoreSearch: true });
+      if (!local) return fetch(e.request);
+      try {
+        const online = await fetch(e.request, { cache: "no-cache" });
+        if (!online.ok) return local;
+        await c.put(e.request, online.clone());
+        return online;
+      } catch {
+        return local;
+      }
+    })(),
+  );
 };

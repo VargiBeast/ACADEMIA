@@ -586,42 +586,135 @@ export function play(canvas, app) {
 }
 function fallback(canvas, app) {
   const ctx = canvas.getContext("2d");
+  let x = 2,
+    z = 7.5,
+    cx = 0,
+    cz = 0,
+    span = 36,
+    drag = null,
+    keys = {};
+  const scale = () => Math.min(innerWidth, innerHeight) / span;
   function paint() {
-    let size = Math.min(innerWidth, innerHeight) / 36;
+    const s = app.site(),
+      size = scale();
+    const ok = (a, b) =>
+      Math.max(Math.abs(a), Math.abs(b)) < 155 &&
+      !s.pieces.some((p) => solid(p) && distance(p, a * 2, b * 2) < 0.3);
+    if (!app.building()) {
+      let a = x + (app.stick.x + !!keys.d - !!keys.a) * 0.23,
+        b = z + (app.stick.z + !!keys.s - !!keys.w) * 0.23;
+      if (ok(a, b)) {
+        x = a;
+        z = b;
+      }
+      cx = Math.round(x / 32) * 32;
+      cz = Math.round(z / 32) * 32;
+    }
     canvas.width = innerWidth;
     canvas.height = innerHeight;
-    ctx.translate(innerWidth / 2, innerHeight / 2);
+    ctx.translate(innerWidth / 2 - cx * size, innerHeight / 2 - cz * size);
     ctx.scale(size, size);
+    ctx.fillStyle = "#549d57";
+    ctx.fillRect(-320, -320, 640, 640);
+    for (let plot of s.land) {
+      let [i, j] = plot.split(",").map(Number);
+      ctx.fillStyle = "#83bf4b";
+      ctx.fillRect(i * 32 - 16, j * 32 - 16, 32, 32);
+    }
     let b = app.pending();
-    for (let p of [...app.site().pieces, b].filter(Boolean)) {
-      let [x, z, u, v] = bounds(p);
+    for (let p of [...s.pieces, b].filter(Boolean)) {
+      let [l, t, r, d] = bounds(p);
       ctx.fillStyle =
         p === b
-          ? valid(app.site(), p, app.selected())
+          ? valid(s, p, app.selected())
             ? "lime"
             : "red"
           : field(p)
-            ? "peru"
-            : "navy";
-      ctx.fillRect(x, z, u - x, v - z);
+            ? p.type === "dirt"
+              ? "peru"
+              : "#28825b"
+            : "#193253";
+      ctx.fillRect(l, t, r - l, d - t);
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 0.07;
+      if (field(p)) {
+        ctx.strokeRect(l + 0.4, t + 0.4, r - l - 0.8, d - t - 0.8);
+        ctx.beginPath();
+        ctx.arc(p.x, p.z, 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.fillStyle = "white";
       ctx.font = ".8px sans-serif";
-      ctx.fillText(p.type, x + 0.15, z + 1);
+      ctx.fillText(p.type, l + 0.15, t + 1, r - l - 0.25);
+    }
+    if (!app.building()) {
+      for (const [i, [u, v]] of [
+        [-1.5, 6],
+        [4, 6],
+        [8.5, 0.5],
+        [-7.5, -6.5],
+        [2, -6.5],
+      ].entries()) {
+        if (s.pickups[i] > s.seconds) continue;
+        ctx.fillStyle = i % 2 ? "#eb4824" : "gold";
+        ctx.fillRect(u - 0.4, v - 0.4, 0.8, 0.8);
+        if (Math.hypot(x - u, z - v) < 0.72) {
+          s.pickups[i] = s.seconds + 65;
+          app.collect(i % 2 ? 500 : 150);
+        }
+      }
+      ctx.fillStyle = "#0a284b";
+      ctx.beginPath();
+      ctx.arc(x, z, 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
   }
-  setInterval(paint, 300);
-  canvas.onclick = (e) => {
-    let size = Math.min(innerWidth, innerHeight) / 36;
-    app.click(
-      (e.clientX - innerWidth / 2) / size,
-      (e.clientY - innerHeight / 2) / size,
-    );
+  const key = (e) => {
+    if (!e.target.matches("input,select"))
+      keys[
+        { ArrowUp: "w", ArrowDown: "s", ArrowLeft: "a", ArrowRight: "d" }[
+          e.key
+        ] || e.key.toLowerCase()
+      ] = e.type === "keydown";
+  };
+  addEventListener("keydown", key);
+  addEventListener("keyup", key);
+  addEventListener("blur", () => (keys = {}));
+  setInterval(paint, 65);
+  canvas.onpointerdown = (e) => {
+    drag = [e.clientX, e.clientY, cx, cz];
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove = (e) => {
+    if (!drag || !app.building()) return;
+    cx = drag[2] - (e.clientX - drag[0]) / scale();
+    cz = drag[3] - (e.clientY - drag[1]) / scale();
+  };
+  canvas.onpointerup = (e) => {
+    if (drag && Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) < 7)
+      app.click(
+        cx + (e.clientX - innerWidth / 2) / scale(),
+        cz + (e.clientY - innerHeight / 2) / scale(),
+      );
+    drag = null;
   };
   return {
-    reset: paint,
-    near: () => false,
-    center: () => [0, 0],
-    scale() {},
+    reset(newSite) {
+      if (newSite) {
+        x = 2;
+        z = 7.5;
+        cx = cz = 0;
+      }
+      paint();
+    },
+    near: () =>
+      !app.building() &&
+      app.site().pieces.some((p) => field(p) && distance(p, x * 2, z * 2) < 3),
+    center: () => [cx, cz],
+    scale(k) {
+      span = clamp(span * k, 16, 220);
+    },
     flat: true,
   };
 }
