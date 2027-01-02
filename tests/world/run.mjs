@@ -232,6 +232,7 @@ test("custom placement session snaps, rotates and keeps move identity", () => {
   assert.equal(candidateFromSession(session, "clubhouse").id, "clubhouse");
   assert.ok(placeableCatalog().length >= 20);
   assert.ok(placeableCatalog().some((item) => item.type === "indoorArena"));
+  assert.equal(placeableCatalog().find((item) => item.type === "indoorArena").label, "Indoor arena");
 });
 
 test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
