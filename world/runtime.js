@@ -94,6 +94,7 @@ export async function createRuntime(THREE, container, options = {}) {
     snapshot.stageInfo.landRadius,
     reducedMotion,
     look,
+    weatherName,
   );
   scene.add(vegetation.group);
   const weather = createWeather(THREE, qualityInfo.preset.weatherParticles);
@@ -534,7 +535,7 @@ export async function createRuntime(THREE, container, options = {}) {
       scene.remove(vegetation.group);
       const nextLook = resolveLook(theme, snapshot.academy.location);
       terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, nextLook, weatherName);
-      vegetation = createVegetation(THREE, qualityInfo.preset.treeCount, snapshot.stageInfo.landRadius, reducedMotion, nextLook);
+      vegetation = createVegetation(THREE, qualityInfo.preset.treeCount, snapshot.stageInfo.landRadius, reducedMotion, nextLook, weatherName);
       scene.add(terrain.group, vegetation.group);
       rebuild();
     },
@@ -543,6 +544,10 @@ export async function createRuntime(THREE, container, options = {}) {
       scene.remove(terrain.group);
       terrain = createTerrain(THREE, textures, snapshot.stageInfo.landRadius, look, weatherName);
       scene.add(terrain.group);
+      scene.remove(vegetation.group);
+      vegetation.dispose?.();
+      vegetation = createVegetation(THREE, qualityInfo.preset.treeCount, snapshot.stageInfo.landRadius, reducedMotion, look, weatherName);
+      scene.add(vegetation.group);
       rebuild();
     },
     getCampusRoutine() {
