@@ -236,6 +236,14 @@ try {
   await evaluate(cdp, `document.querySelector('#resetCam').click()`);
   await delay(300);
   check("camera buttons clickable", true);
+  await evaluate(cdp, `document.querySelector('#reducedMotion').click()`);
+  const reduced = await evaluate(cdp, "document.querySelector('#reducedMotion').checked");
+  check("reduced motion can be toggled", reduced === true, String(reduced));
+  await evaluate(cdp, `document.querySelector('#reducedMotion').click()`);
+  await evaluate(cdp, `document.querySelector('#lowPower').click()`);
+  const lowPower = await evaluate(cdp, "document.querySelector('#lowPower').checked");
+  check("low-power rendering can be toggled", lowPower === true, String(lowPower));
+  await evaluate(cdp, `document.querySelector('#lowPower').click()`);
 
   await cdp.send("Emulation.setDeviceMetricsOverride", {
     width: 390,
