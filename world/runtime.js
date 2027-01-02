@@ -524,6 +524,9 @@ export async function createRuntime(THREE, container, options = {}) {
         if (obj.userData.buildingType === "fountain" && obj.children[1]) {
           obj.children[1].position.y = 1.3 + Math.sin(t * 3) * 0.18;
         }
+        if (obj.userData.cornerFlag) {
+          obj.rotation.y = Math.sin(t * 3.2 + obj.position.x) * (weatherName === "wind" ? 0.55 : 0.22);
+        }
       });
     }
     renderer.render(scene, camera);

@@ -110,6 +110,7 @@ function pitchMesh(THREE, building, textures, pitchKind) {
       pole.position.set(x, 0, z);
       const flag = box(THREE, 0.5, 0.28, 0.04, flagMat, 1.4);
       flag.position.set(x + 0.25, 0, z);
+      flag.userData.cornerFlag = true;
       group.add(pole, flag);
     }
   }
