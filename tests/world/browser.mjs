@@ -138,6 +138,9 @@ try {
   check("stage 5 label", /Changing rooms/.test(stage5), stage5);
   await screenshot(cdp, "stage-05-desktop");
 
+  await evaluate(cdp, `document.querySelector('#stage').value = 9; document.querySelector('#stage').dispatchEvent(new Event('input'));`);
+  await delay(800);
+  await screenshot(cdp, "stage-09-desktop");
   await evaluate(cdp, `document.querySelector('#stage').value = 14; document.querySelector('#stage').dispatchEvent(new Event('input'));`);
   await delay(800);
   await screenshot(cdp, "stage-14-desktop");
