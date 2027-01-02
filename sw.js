@@ -3,9 +3,11 @@ const assets = [
   "index.html",
   "app.webmanifest",
   "core/game.js",
+  "core/venue.js","scene/venue.js","scene/coach.js","public/day.jpg","public/paving.jpg",
   "core/land.js",
   "core/storage.js",
   "scene/models.js",
+  "scene/shoot.js",
   "scene/play.js",
   "ui/icons.js",
   "ui/main.js",
@@ -17,7 +19,7 @@ const assets = [
   "public/type.woff2",
   "public/map.svg",
 ];
-const cache = "academia-free-2";
+const cache = "academia-free-3";
 self.oninstall = (e) =>
   e.waitUntil(
     caches

@@ -1,3 +1,14 @@
+import {catalog} from './land.js'
+export const entries={shed:'Shop',school:'Squad',gym:'Shop',clinic:'Shop',analysis:'Tactics',dorm:'Squad',reception:'Inbox',museum:'History',canteen:'Shop',shop:'Shop',house:'Finance',indoor:'League'}
+export function houseWalls(p){
+ const [,w,d]=catalog[p.type]
+ return [[-w+.22,0,.4,d*2],[w-.22,0,.4,d*2],[0,-d+.2,w*2,.4],[-(w+1.4)/2,d-.2,w-1.4,.4],[(w+1.4)/2,d-.2,w-1.4,.4],[-w+1,0,1.2,2.8],[w-1,0,1.2,2.8]].map(([x,z,u,v])=>{
+ const a=p.r*Math.PI/2
+ const X=2*p.x+x*Math.cos(a)+z*Math.sin(a),Z=2*p.z-x*Math.sin(a)+z*Math.cos(a)
+ if(p.r%2)[u,v]=[v,u]
+ return [X-u/2,Z-v/2,X+u/2,Z+v/2]
+ })
+}
 // All dimensions are metres. Each wing uses a local x axis along its facade
 // and z pointing away from the centre spot.
 export const turn=2*Math.PI/5, slope=Math.tan(turn/2)
@@ -34,4 +45,17 @@ export function location(x,z){
  if(depth>=64)return ['Players’ tunnel','League','Match centre']
  if(Math.abs(x)<34&&Math.abs(z)<52.5)return ['First team pitch','shoot','Penalty practice']
  return ['Touchline','League','Match centre']
+}
+export function suiteWall(x,z,r=.32){
+ const a=Math.abs(x)
+ return a>17.35-r||z<64.3+r||z>88-r||
+ (a>3.5-r&&a<12.6+r&&z>78-r&&z<85.45+r)||
+ (x< -3.5+r&&x> -14.65-r&&z>67.5-r&&z<74.5+r)||
+ (x>5-r&&x<14+r&&z>70-r&&z<74.3+r)||
+ (a>14.5-r&&(Math.abs(z-67)<1+r||Math.abs(z-76)<1+r))
+}
+export const penthousePrice=250000
+export function buyHome(s){
+ if(s.assets.Penthouse||s.cash<penthousePrice)return false
+ s.cash-=penthousePrice;s.assets.Penthouse=true;return true
 }

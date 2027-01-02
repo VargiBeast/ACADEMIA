@@ -398,27 +398,37 @@ export function building(scene, p, s) {
   } else {
     let h = t * 2 + 1.6,
       trim = s.climate === 2 ? amber : c;
-    add(
-      0,
-      h / 2,
-      0,
-      w - 0.4,
-      h,
-      d - 0.4,
-      k === "shed" ? 0xc47135 : s.climate === 0 ? 0xd5a467 : white,
-    );
-    if (k === "clinic") {
+    let cladding=k==='shed'?0x9a603b:s.climate===2?0xeee3cb:0x373d49
+ add(0,.015,0,w,.05,d,0xc4b49d)
+ add(0,1.75,-d/2+.2,w,3.5,.4,cladding)
+ for(let j of [-1,1]){
+ add(j*(w/2-.2),1.75,0,.4,3.5,d,cladding)
+ add(j*(w/2+1.4)/2,1.75,d/2-.2,w/2-1.4,3.5,.4,cladding)
+ add(j*1.4,1.7,d/2,.1,3.4,.1,white)
+ add(j*(w/2+1.4)/2,1.82,d/2,w/2-1.7,1.6,.04,0x355169)
+ add(j*(w/2-1),.55,0,1.15,1,2.8,0x8f6948)
+ add(j*(w/2-1),1.1,0,1.24,.12,2.8,white)
+ if(k==='shed'||k==='gym')for(let i=-1;i<=1;i++)add(j*(w/2-1),1.45,i*.73,.55,.55,.55,k==='shed'?white:dark,'ball')
+ else{
+ add(j*(w/2-1),1.48,0,.13,.82,1.36,dark)
+ add(j*(w/2-1.08),1.5,0,.04,.7,1.2,c)}
+ }
+ add(0,3.4,0,w,.2,d,dark)
+ add(0,3.28,0,.15,.09,d-.7,white)
+ label(title.toUpperCase(),0,2.04,-d/2+.45,w*.77,.9)
+ if(t>1)add(0,3.45+(h-3.45)/2,0,w-.4,h-3.45,d-.4,cladding)
+     if (k === "clinic") {
       add(0, h + 1.6, 0, 2, 0.6, 0.4, 0xff2744);
       add(0, h + 1.6, 0, 0.6, 2, 0.4, 0xff2744);
     }
     if (k === "indoor") {
-      add(0, h, 0, w, h, d, 0x498ac5, "ball");
+      add(0, h+1, 0, w, 2, d, 0x498ac5, "ball");
     }
     if (k === "shop" || k === "canteen")
       for (let i = 0; i < 10; i++)
         add(
           ((i - 4.5) * w) / 10,
-          2.6,
+          2.98,
           d / 2,
           w / 10,
           0.23,
@@ -426,14 +436,12 @@ export function building(scene, p, s) {
           i % 2 ? white : c,
         );
     if (k === "house" && s.assets.Car) car(add, w * 0.28, d * 0.48, amber);
-    for (let i = 0; i < w - 1; i += 0.44)
-      add(-w / 2 + 0.48 + i, h / 2, d / 2 - 0.19, 0.035, h, 0.04, wood);
-    for (let i = 0; i < t; i++) {
+    for (let i = 1; i < t; i++) {
       add(0, 1.65 + 2 * i, 0, w - 0.28, 1.32, d - 0.3, 0x225275);
       for (let x = -w / 2 + 0.55; x < w / 2; x += 1.5)
         add(x, 1.68 + i * 2, d / 2 - 0.12, 0.1, 1.4, 0.18, white);
     }
-    add(0, 1.36, d / 2, 1.8, 2.7, 0.12, dark);
+
     add(0, h, 0, w, 0.45, d, trim);
     if (t === 1) {
       for (let i of [-1, 1])

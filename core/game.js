@@ -206,7 +206,7 @@ export function stats(s) {
       a.fans * 18 +
       s.rep * 10 +
       (s.contract ? 350 : 0) +
-      (s.assets.Takeover ? 3000 : 0),
+      (s.assets.Penthouse?2000:0)+(s.assets.Takeover ? 3000 : 0),
   );
   return a;
 }

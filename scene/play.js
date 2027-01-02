@@ -1,3 +1,7 @@
+import {drill} from "./shoot.js"
+import {arena,daylight,suite} from "./venue.js"
+import {entries,houseWalls,suiteWall,venueWalls,gate,location,turn,zone} from "../core/venue.js"
+import {coach} from "./coach.js"
 import * as T from "../public/three.js";
 import { landscape, building, batch } from "./models.js";
 import { bounds, snap, valid, catalog } from "../core/land.js";
@@ -22,7 +26,7 @@ export function play(canvas, app) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  let perspective = new T.PerspectiveCamera(50, 1, 0.08, 410),
+  let perspective = new T.PerspectiveCamera(50, 1, 0.2, 480),
     ortho = new T.OrthographicCamera(-40, 40, 40, -40, 0.1, 400);
   const pos = new T.Vector3(4, 0, 15),
     target = new T.Vector3(),
@@ -161,7 +165,19 @@ export function play(canvas, app) {
     };
     return g;
   }
-  function reset(newSite = false) {
+  let practice=null,upstairs=false,pentagon=false,flight=false,flightAngle=.26,flightElev=.76,flightDist=247
+ function travel(id){
+ upstairs=id===8;flight=id===7
+ if(flight)return
+ if(id===8){pos.set(0,23,83);yaw=.31;pitch=.13;zoom=5.45}
+ else if(id===6){pos.set(0,0,127);yaw=0;pitch=-.036;zoom=5.8}
+ else if(id===5){pos.set(0,0,34);yaw=Math.PI;pitch=.16;zoom=4}
+ else{const [x,z]=gate(id,84);pos.set(x,0,z);yaw=turn*id;pitch=.09;zoom=4.9}
+ }
+ function reset(newSite = false) {
+ const changed=pentagon!==app.venue()
+ pentagon=app.venue();practice=null
+ if(scene?.background?.isTexture)scene.background.dispose()
     if (scene)
       scene.traverse((o) => {
         o.shadow?.dispose();
@@ -175,11 +191,11 @@ export function play(canvas, app) {
         }
       });
     s = app.site();
-    if (newSite) {
+    if (newSite||changed) {
       pos.set(4, 0, 15);
       yaw = 0.34;
       panX = panZ = 0;
-      span = 85;
+      span = 85;flight=false;pitch=.23;zoom=5.6;if(pentagon)travel(6);
     }
     scene = new T.Scene();
     scene.fog = new T.FogExp2(0xa3dcff, 0.0066);
@@ -193,7 +209,7 @@ export function play(canvas, app) {
           "varying float alt;void main(){gl_FragColor=vec4(mix(vec3(.79,.94,1.),vec3(.078,.61,.99),smoothstep(-.05,.4,alt)),1.);}",
       }),
     );
-    scene.add(sky);
+    sky.visible=false;
     let sun = new T.DirectionalLight(0xffecd2, 2.05);
     sun.position.set(28, 52, 23);
     sun.castShadow = !app.low();
@@ -208,17 +224,25 @@ export function play(canvas, app) {
     sun.shadow.normalBias = 0.04;
     sun.shadow.bias = -0.0003;
     scene.add(new T.HemisphereLight(0xfffeff, 0xffe6c8, 1.81), sun);
+    if(pentagon){
+ sun.position.set(40,92,61);sun.intensity=2.15
+ Object.assign(sun.shadow.camera,{left:-131,right:131,top:130,bottom:-130,far:290})
+ sun.shadow.mapSize.set(2048,2048)
+ scene.fog=new T.FogExp2(0xd2dfe1,.00225)
+ arena(scene,s);suite(scene,s);practice=drill(scene,s);blocks=[]
+ }else{
     blocks = landscape(scene, s);
     for (let p of s.pieces)
-      if (solid(p) || p.type === "tree")
+      if(entries[p.type])blocks.push(...houseWalls(p));else if (solid(p) || p.type === "tree")
         blocks.push(bounds(p).map((x) => x * 2));
-    scene.background = new T.Color(0x84b5ca);
+    daylight(scene);
     for (let p of s.pieces) building(scene, p, s);
+    }
     if (blocked(pos.x, pos.z, 0.4)) {
       let i = 0;
       while (i++ < 1000 && blocked(pos.x, pos.z, 0.5)) pos.z += 1;
     }
-    hero = person(0, true);
+    hero = coach(scene,s);
     people = Array.from(
       { length: Math.min(30, s.squad.length + s.staff.length + 3) },
       (_, i) => person(i),
@@ -259,7 +283,13 @@ export function play(canvas, app) {
       (p) => p.type === "stadium" || p.type === "complex",
     );
     let ground = stadium || s.pieces.find(field);
-    if (ground) {
+    if(pentagon){for(let j=0;j<5;j++){
+ let section=new T.Group();section.rotation.y=turn*j;crowd.add(section)
+ let fans=batch(section);for(let i=0;i<850;i++){
+ let row=Math.floor(i/50),x=(i%50-25)*1.63,z=65+row*.94
+ if(Math.abs(x)<5)continue;fans.add(x,2.03+row*.55,z,.48,.68,.45,colors[(i*137+j)%6]);fans.add(x,2.52+row*.55,z,.34,.38,.34,0xcd8758,'ball')
+ }fans.finish()}}
+ else if (ground) {
       crowd.position.set(ground.x * 2, 0, ground.z * 2);
       crowd.rotation.y = (ground.r * Math.PI) / 2;
       for (let i = 0; i < (stadium ? 150 : 28); i++) {
@@ -273,7 +303,7 @@ export function play(canvas, app) {
     fans.finish();
     let props = batch(scene);
     let original = s.pieces.find(field);
-    if (original) {
+    if (original&&!pentagon) {
       let group = new T.Group();
       group.position.set(original.x * 2, 0, original.z * 2);
       group.rotation.y = (original.r * Math.PI) / 2;
@@ -291,7 +321,7 @@ export function play(canvas, app) {
       }
       props.finish();
     }
-    loot = [
+    loot = pentagon?[]:[
       [-3, 12],
       [8, 12],
       [17, 1],
@@ -341,18 +371,24 @@ export function play(canvas, app) {
     resize();
   }
   function blocked(x, z, r) {
+    if(pentagon&&upstairs)return suiteWall(x,z,r);if(pentagon)return venueWalls(x,z,r);
     if (Math.abs(x) > 310 || Math.abs(z) > 310) return true;
     for (let [l, a, u, b] of blocks)
       if (x > l - r && x < u + r && z > a - r && z < b + r) return true;
     return false;
   }
   function tick(t) {
-    if (app.building()) return false;
-    let dt = Math.min(0.06, t),
+    if(app.building())return false
+    if(flight){
+     let dst=flightDist*Math.max(1,.74/perspective.aspect)
+     perspective.far=850;perspective.updateProjectionMatrix()
+     perspective.position.set(dst*Math.cos(flightElev)*Math.sin(flightAngle),dst*Math.sin(flightElev),dst*Math.cos(flightElev)*Math.cos(flightAngle));perspective.lookAt(0,0,0);return
+    }
+    let dt = Math.min(0.095, t),
       x = +!!keys.d - !!keys.a + app.stick.x,
       z = +!!keys.s - !!keys.w + app.stick.z;
     let mag = Math.hypot(x, z);
-    if (mag > 0.05) {
+    if (mag > 0.05&&!document.querySelector("dialog[open]")) {
       let d = (dt * 6.8) / Math.max(1, mag);
       let dx = (Math.cos(yaw) * x + Math.sin(yaw) * z) * d,
         dz = (Math.cos(yaw) * z - Math.sin(yaw) * x) * d;
@@ -363,7 +399,7 @@ export function play(canvas, app) {
     } else hero.rotation.y = yaw;
     hero.position.copy(pos);
     hero.step(time * 11, Math.min(1, mag));
-    target.set(pos.x, 1.65, pos.z);
+    target.set(pos.x, 1.45, pos.z);
     let dst = zoom;
     for (let i = 0.3; i < zoom; i += 0.25) {
       let x = pos.x + Math.sin(yaw) * i,
@@ -373,15 +409,17 @@ export function play(canvas, app) {
         break;
       }
     }
-    let y = 1.65 + pitch * zoom + (zoom - dst) * 0.9;
+    let indoor=!pentagon&&s.pieces.some(p=>entries[p.type]&&distance(p,pos.x,pos.z)<2);let inside=pentagon&&zone(pos.x,pos.z).depth>60&&zone(pos.x,pos.z).depth<97
+    let y=Math.min(indoor?2.6:inside?3.8:14,1.68+pitch*dst+(zoom-dst)*.24)
+    hero.visible=dst>1.08
     perspective.position.set(
       pos.x + Math.sin(yaw) * dst,
-      y,
+      y+pos.y,
       pos.z + Math.cos(yaw) * dst,
     );
     perspective.lookAt(
       target.x - Math.sin(yaw) * 2,
-      1.38,
+      (pentagon&&pitch<0?1.92:1.28)+pos.y,
       target.z - Math.cos(yaw) * 2,
     );
     sky.position.copy(perspective.position);
@@ -405,7 +443,7 @@ export function play(canvas, app) {
     let dt = (ms - old) / 1000;
     old = ms;
     time += Math.min(dt, 0.05);
-    if (dt < 0.15) {
+    if (dt < 1) {
       avg += dt;
       if (++frames === 70) {
         if (avg > 2.1 && quality > 1) {
@@ -431,7 +469,7 @@ export function play(canvas, app) {
       ortho.lookAt(panX, 0, panZ);
     }
     sky.visible = !build;
-    scene.fog.density = build ? 0 : 0.0066;
+    scene.fog.density=build||flight?0:pentagon?.00225:.005;
     hero.visible = !build;
     let b = app.pending();
     ghost.visible = build && !!b;
@@ -443,8 +481,8 @@ export function play(canvas, app) {
         valid(s, b, app.selected()) ? 0x1dff80 : 0xff2744,
       );
     }
-    tick(dt);
-    let fields = s.pieces.filter(field);
+    if(!practice?.active)tick(dt);else hero.visible=false
+    let fields=pentagon?[{x:0,z:0,r:0}]:s.pieces.filter(field);
     people.forEach((o, i) => {
       let f = fields[i % fields.length],
         t = (reduced ? 1 : time) * 0.9 + i * 2.5;
@@ -489,7 +527,11 @@ export function play(canvas, app) {
           o.position.set(f.x * 2 + Math.sin(t) * 3, 0, f.z * 2 + 7);
         o.rotation.y = Math.cos(t * 0.32) > 0 ? Math.PI : 0;
       }
-      o.active = o.position.distanceToSquared(pos) < (app.low() ? 950 : 3600);
+      if(pentagon){
+       if(i<s.squad.length){o.position.x*=2.52;o.position.z=Math.sin(i*67)*24+Math.sin(t*.34)*6}
+       else {o.position.set(i%2?7:-7,0,78.4);if(i>=s.squad.length+2)o.position.set(2,0,75+Math.sin(t*.27)*15)}
+      }
+      o.active = o.position.distanceToSquared(pos) < (app.low() ? 950 : 5200);
       if (o.active) {
         o.step(t * 9, reduced ? 0 : 1);
         o.updateMatrixWorld(true);
@@ -504,7 +546,8 @@ export function play(canvas, app) {
       mesh.instanceMatrix.needsUpdate = true;
     }
     crowd.visible = s.crowdUntil > s.seconds;
-    renderer.render(scene, build ? ortho : perspective);
+    if(practice?.frame(ms))app.completed()
+    renderer.render(scene, practice?.active?practice.camera:build?ortho:perspective);
   }
   const map = { arrowup: "w", arrowleft: "a", arrowdown: "s", arrowright: "d" };
   function key(e) {
@@ -516,6 +559,7 @@ export function play(canvas, app) {
   addEventListener("keyup", key);
   addEventListener("blur", () => (keys = {}));
   function scale(d) {
+    if(flight){flightDist=clamp(flightDist*d,135,320);return}
     if (app.building()) {
       span = clamp(span * d, 24, 300);
       resize();
@@ -526,7 +570,7 @@ export function play(canvas, app) {
     return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   }
   canvas.onpointerdown = (e) => {
-    canvas.setPointerCapture(e.pointerId);
+    if(practice?.active)return;canvas.setPointerCapture(e.pointerId);
     drag.set(e.pointerId, { x: e.clientX, y: e.clientY, m: 0 });
   };
   canvas.onpointermove = (e) => {
@@ -541,7 +585,7 @@ export function play(canvas, app) {
     if (d) {
       scale(d / Math.max(1, gap()));
       for (let p of drag.values()) p.m = 100;
-    } else if (app.building() && app.orbit()) {
+    } else if(flight){flightAngle-=dx*.006;flightElev=clamp(flightElev+dy*.006,.2,1.53)} else if (app.building() && app.orbit()) {
       angle -= dx * 0.006;
       tilt = clamp(tilt + dy * 0.006, 0.23, 1.43);
     } else if (app.building()) {
@@ -551,10 +595,11 @@ export function play(canvas, app) {
       resize();
     } else {
       yaw -= dx * 0.006;
-      pitch = clamp(pitch + dy * 0.005, 0.08, 1.65);
+      pitch = clamp(pitch + dy * 0.005, -.06, 1.65);
     }
   };
   canvas.onpointerup = (e) => {
+    if(practice?.active){practice.kick(e.clientX,e.clientY);return}
     let p = drag.get(e.pointerId);
     drag.delete(e.pointerId);
     if (p?.m < 7 && app.building() && !app.orbit()) {
@@ -571,14 +616,14 @@ export function play(canvas, app) {
   reset(true);
   renderer.setAnimationLoop(draw);
   return {
-    reset,
+    room(){return s.pieces.find(p=>entries[p.type]&&distance(p,pos.x,pos.z)<0)},practice:()=>practice,reset,travel,zone:()=>upstairs?["Sky penthouse","Penthouse","Owner’s suite"]:flight?["Pentagon aerial","travel:6","Walk in"]:location(pos.x,pos.z),
     scale,
     near: () =>
-      !app.building() &&
+      pentagon?(!flight&&Math.abs(pos.x)<35&&Math.abs(pos.z)<54):!app.building() &&
       s.pieces.some((p) => field(p) && distance(p, pos.x, pos.z) < 3),
     home() {
       panX = panZ = 0;
-      span = 85;
+      span = 85;flight=false;pitch=.23;zoom=5.6;if(pentagon)travel(6);
       resize();
     },
     center: () => [panX / 2, panZ / 2],

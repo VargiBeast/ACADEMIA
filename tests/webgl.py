@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import sys
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader'])
- p=b.new_page(viewport={'width':1000,'height':710},has_touch=True)
+ p=b.new_page(viewport={'width':1000,'height':710},has_touch=True,device_scale_factor=.45)
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.set_default_timeout(90000)
@@ -14,6 +14,16 @@ with sync_playwright() as pw:
   p.evaluate("""keys=>{for(let k of keys){let q=[...document.querySelectorAll('[data-go]')].find(b=>b.dataset.go===k&&b.offsetWidth);if(!q)throw Error(k);q.click()}}""",keys)
  def state():
   return p.evaluate("JSON.parse(localStorage.getItem('academia.free')).sites[0]")
+ actions('Campus','travel:0')
+ p.wait_for_function("document.querySelector('#where').innerText.toLowerCase().includes('atrium')")
+ actions('Penthouse','travel:8')
+ p.wait_for_function("document.querySelector('#where').innerText.toLowerCase().includes('penthouse')")
+ actions('Campus','travel:0')
+ p.keyboard.down('w')
+ p.wait_for_function("document.querySelector('#where').innerText.toLowerCase().includes('tunnel')")
+ p.keyboard.up('w')
+ print('PASS walk from reception into tunnel, suite lift')
+ actions('Campus','travel:5')
  p.keyboard.down('w')
  p.wait_for_function("document.querySelector('footer').textContent.includes('Coaching')")
  p.keyboard.up('w')

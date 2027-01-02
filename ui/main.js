@@ -1,3 +1,4 @@
+import {entries,wings,penthousePrice,buyHome} from "../core/venue.js"
 import * as G from "../core/game.js";
 import * as L from "../core/land.js";
 import { restore, save } from "../core/storage.js";
@@ -7,7 +8,7 @@ const $ = (q) => document.querySelector(q),
   dlg = $("dialog");
 let g = restore() || G.fresh(Date.now() >>> 0),
   s = g.sites[g.active],
-  building = false,
+  building = false,venue=g.venue!==false,
   b = null,
   idx = -1,
   world,
@@ -113,6 +114,9 @@ function hud() {
     : btn("Build", svg("hammer") + " Build", "gold") +
       btn("week", "Next week " + svg("chevrons-right"));
   document.body.classList.toggle("build", building);
+  if(!building&&!world.flat)$('aside').insertAdjacentHTML('afterbegin',btn('Campus',svg('compass')+' Campus'))
+  document.body.classList.toggle('venue',venue)
+  locationBar()
   tools();
   clock();
 }
@@ -164,7 +168,7 @@ function click(x, z) {
   tools();
 }
 world = play($("canvas"), {
-  site: () => s,
+  completed(){store();hud()},site: () => s,venue:()=>venue,
   orbit: () => orbit,
   building: () => building,
   selected: () => idx,
@@ -179,6 +183,22 @@ world = play($("canvas"), {
     store();
   },
 });
+if(world.flat)venue=false
+function locationBar(){
+ let el=$('#where'),room=!venue&&!building&&world.room?.()
+ document.body.classList.toggle('inRoom',!!room)
+ if(room){el.dataset.name='';el.innerHTML='<small>'+L.catalog[room.type][0]+'</small>'+btn(entries[room.type],'Open '+entries[room.type]);return}
+ if(!venue||building){el.innerHTML='';return}
+ let [name,action,text]=world.zone()
+ if(el.dataset.name!==name||!el.innerHTML){
+ el.dataset.name=name
+ el.innerHTML='<small>'+name+'</small>'+btn(action,text+svg('chevron-right'))+(name==='Main atrium'?btn('Penthouse','Penthouse lift'):'')
+ }
+}
+function changeVenue(on){
+ if(world.flat)return
+ if(on!==venue){g.venue=venue=on;world.reset(true)}
+}
 const loc = (town = "Trondheim", country = "Norway") =>
   '<label>City<input name="city" maxlength="24" value="' +
   town +
@@ -206,7 +226,7 @@ function panel(n, msg = "", keep = false) {
       "/wk</small>";
   if (["Build", "Custom", "Auto", "Land", "Upgrades"].includes(n)) {
     orbit = false;
-    building = true;
+    changeVenue(false);building = true;
     hud();
     html = tabs("Auto", "Custom", "Upgrades", "Land");
     if (n === "Build" || n === "Auto")
@@ -573,7 +593,10 @@ function panel(n, msg = "", keep = false) {
           ),
         ),
       );
-  if (n === "More")
+  if(n==='Campus')html='<p>THE PENTAGON &nbsp; / &nbsp; 105 × 68 M</p>'+btn('travel:7','Aerial view','gold')+tiles([...wings.map(w=>w[0]),'First team pitch','Founders plaza'].map((x,i)=>tile('travel:'+i,x,i<5?'Wing 0'+(i+1):'Go there')))+btn('Penthouse','Sky penthouse')+(venue?btn('shoot','Penalty practice · Best '+(s.bestDrill||0)+'/5'):'')+btn('grounds','Your training grounds')
+ if(n==='Penthouse')html='<p>Private terrace · Office · Trophy display</p>'+row(s.assets.Penthouse?'Owned · €2,000 weekly hospitality':money(penthousePrice),s.assets.Penthouse?'':btn('purchase','Buy'))+btn('travel:8',s.assets.Penthouse?'Take the lift':'Tour for free','gold')+btn('travel:0','Return to reception')+(s.assets.Penthouse?btn('Finance','Manage finances')+btn('World','Global network'):'')
+ 
+ if (n === "More")
     html =
       row(esc(s.city) + " · Season " + s.season, "Week " + s.week) +
       btn("Squad", "Squad") +
@@ -620,7 +643,13 @@ function act(id) {
   let arr = [...s.pieces],
     p = arr[i];
   switch (k) {
-    case "close":
+    case 'shoot':world.practice().begin();target='';break
+ case 'endPractice':world.practice().end();target='';break
+ case 'travel':
+ building=false;orbit=false;b=null;idx=-1;changeVenue(true);world.travel(i);target='';break
+ case 'grounds':changeVenue(false);building=false;target='';break
+ case 'purchase':ok=buyHome(s);msg='Sky penthouse acquired';break
+ case "close":
       dlg.close();
       return;
     case "drone":
@@ -858,7 +887,7 @@ pad.onlostpointercapture = () => {
   $("#stick i").style.transform = "";
 };
 hud();
-store();
+store();setInterval(locationBar,200);
 setInterval(() => {
   if (document.hidden) return;
   let m = G.tick(s, world.near());
