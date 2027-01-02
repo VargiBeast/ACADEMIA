@@ -259,6 +259,12 @@ try {
   await delay(800);
   const liveLog = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
   check("live academy can be loaded", /Loaded simulation academy/.test(liveLog), liveLog);
+  const seasonBefore = await evaluate(cdp, "document.querySelector('#seasonLine')?.textContent || ''");
+  await evaluate(cdp, `document.querySelector('#advanceWeek').click()`);
+  await delay(600);
+  const weekLog = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
+  const seasonAfter = await evaluate(cdp, "document.querySelector('#seasonLine')?.textContent || ''");
+  check("live academy can advance a week", /Advanced to/.test(weekLog) && seasonAfter !== seasonBefore, `${seasonBefore} -> ${seasonAfter}`);
   await evaluate(cdp, `document.querySelector('#playMatch').click()`);
   await delay(1200);
   const scoreline = await evaluate(cdp, "document.querySelector('#scoreline')?.textContent || ''");

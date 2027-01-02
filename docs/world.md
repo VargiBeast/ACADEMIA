@@ -96,11 +96,11 @@ Legacy mapping used until Codex migrates saves:
 
 ## GROK 2 snapshots
 
-If a simulation snapshot includes `academy.stage`, `players` and `staff`, the world can render it directly. GROK 2 buildings currently omit `x/z`, so the world generates the default layout for that stage. Player `positions[0]` is accepted when `role` is absent.
+If a simulation snapshot includes `academy.stage`, `academy.location`, `academy.layout`, `academy.constructionMode`, `players` and `staff`, the world can render it directly through `setState(state)`. GROK 2 buildings currently omit `x/z`, so the world generates the default layout for that stage and honours `assisted-west` when `academy.layout` asks for it. Player `positions[0]` is accepted when `role` is absent. The demo also calls `advanceTime` so the season date can move without leaving the campus.
 
 ## GROK 2 mock
 
-`/world/mock/simulation-mock.js` remains the offline fallback. The demo prefers `/simulation/` through `createSimulation` and `simulateMatch`. The world reads `players[].id/name/role/kit` and maps GROK 2 building names such as `dirt_pitch` when coordinates are present.
+`/world/mock/simulation-mock.js` remains the offline fallback. The demo prefers `/simulation/` through `createSimulation`, `advanceTime` and `simulateMatch`. The world reads `players[].id/name/role/kit` and maps GROK 2 building names such as `dirt_pitch` when coordinates are present.
 
 ## Integration notes for Codex
 

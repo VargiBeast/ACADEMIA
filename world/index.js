@@ -34,6 +34,6 @@ export { listStages, getStage } from "./logic/stages.js";
 export { normalizeSnapshot, mapLegacyGameState } from "./logic/snapshot.js";
 export { CAMERA_MODES, CONSTRUCTION_MODES, QUALITY_LEVELS } from "./logic/constants.js";
 export { createMockSnapshot, createLegacyMock } from "./mock/simulation-mock.js";
-export { createLiveAcademy, simulateAcademyMatch } from "./logic/sim-bridge.js";
+export { createLiveAcademy, simulateAcademyMatch, advanceLiveAcademy } from "./logic/sim-bridge.js";
 export { buildReplay } from "./logic/replay.js";
 export { placeableCatalog } from "./logic/placement.js";

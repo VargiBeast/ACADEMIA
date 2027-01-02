@@ -2,7 +2,7 @@ import { createWorld, listStages } from "./index.js";
 import { getStage } from "./logic/stages.js";
 import { createMockSnapshot } from "./mock/simulation-mock.js";
 import { placeableCatalog } from "./logic/placement.js";
-import { createLiveAcademy, simulateAcademyMatch } from "./logic/sim-bridge.js";
+import { createLiveAcademy, simulateAcademyMatch, advanceLiveAcademy } from "./logic/sim-bridge.js";
 
 const viewport = document.querySelector("#viewport");
 const stageInput = document.querySelector("#stage");
@@ -35,6 +35,30 @@ function log(message) {
   const item = document.createElement("li");
   item.textContent = message;
   events.prepend(item);
+}
+
+function liveWorldState(live) {
+  if (!live?.state) return live?.snapshot;
+  return {
+    ...live.state,
+    settings: {
+      timeOfDay: Number(document.querySelector("#hour").value),
+      weather: document.querySelector("#weather").value,
+      quality: document.querySelector("#quality").value,
+    },
+  };
+}
+
+function liveAcademyOptions() {
+  const construction = document.querySelector("#construction").value;
+  const west = document.querySelector("#construction").dataset.assisted === "west";
+  return {
+    stage: Number(stageInput.value),
+    theme: document.querySelector("#theme").value,
+    location: document.querySelector("#location").value,
+    layout: construction === "assisted" && west ? "assisted-west" : "automatic",
+    constructionMode: construction,
+  };
 }
 
 function snapshotFor(stage) {
@@ -312,23 +336,23 @@ document.querySelector("#redoBuild").addEventListener("click", () => {
   log("Redo");
 });
 document.querySelector("#loadSim").addEventListener("click", async () => {
-  liveAcademy = await createLiveAcademy({
-    stage: Number(stageInput.value),
-    theme: document.querySelector("#theme").value,
-    location: document.querySelector("#location").value,
-  });
-  world.setState(liveAcademy.snapshot);
+  liveAcademy = await createLiveAcademy(liveAcademyOptions());
+  world.setState(liveWorldState(liveAcademy));
+  world.setConstructionMode(liveAcademy.snapshot.academy.constructionMode || "automatic");
   showSeason();
   log(`Loaded ${liveAcademy.source} academy with ${liveAcademy.snapshot.players.length} players`);
 });
+document.querySelector("#advanceWeek")?.addEventListener("click", async () => {
+  if (!liveAcademy) liveAcademy = await createLiveAcademy(liveAcademyOptions());
+  liveAcademy = await advanceLiveAcademy(liveAcademy, "week");
+  world.setState(liveWorldState(liveAcademy));
+  showSeason();
+  log(`Advanced to ${liveAcademy.snapshot.date} · season ${liveAcademy.snapshot.season}`);
+});
 document.querySelector("#playMatch").addEventListener("click", async () => {
   if (!liveAcademy) {
-    liveAcademy = await createLiveAcademy({
-      stage: Number(stageInput.value),
-      theme: document.querySelector("#theme").value,
-      location: document.querySelector("#location").value,
-    });
-    world.setState(liveAcademy.snapshot);
+    liveAcademy = await createLiveAcademy(liveAcademyOptions());
+    world.setState(liveWorldState(liveAcademy));
   }
   const played = await simulateAcademyMatch(liveAcademy);
   const hourNow = Number(document.querySelector("#hour").value);

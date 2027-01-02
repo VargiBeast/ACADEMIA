@@ -26,7 +26,7 @@ import { CAMERA_MODES, CONSTRUCTION_MODES } from "../../world/logic/constants.js
 import { resolveLook, THEME_LOOKS, LOCATION_LOOKS } from "../../world/logic/themes.js";
 import { buildReplay, pitchFromShot, sampleReplay, replayPose } from "../../world/logic/replay.js";
 import { beginPlace, beginMove, rotateGhost, candidateFromSession, createPlacementSession, placeableCatalog } from "../../world/logic/placement.js";
-import { createLiveAcademy, simulateAcademyMatch } from "../../world/logic/sim-bridge.js";
+import { createLiveAcademy, simulateAcademyMatch, advanceLiveAcademy } from "../../world/logic/sim-bridge.js";
 import { normalizeTheme } from "../../world/logic/snapshot.js";
 import { campusRoutine, createDugouts } from "../../world/render/props.js";
 
@@ -334,13 +334,39 @@ test("campus routines change across the day", () => {
   assert.equal(typeof createDugouts, "function");
 });
 
-const live = await createLiveAcademy({ seed: 20260701, stage: 7 });
+const live = await createLiveAcademy({
+  seed: 20260701,
+  stage: 7,
+  theme: "scandinavian",
+  location: "coastal-barcelona",
+  layout: "assisted-west",
+  constructionMode: "assisted",
+});
 test("live academy loads from GROK 2 createSimulation when available", () => {
   assert.equal(live.source, "simulation");
   assert.ok(live.snapshot.players.length >= 1);
   assert.equal(live.snapshot.academy.stage, 7);
   assert.ok(live.snapshot.date);
   assert.ok(live.snapshot.season >= 1);
+});
+
+test("GROK 2 academy location, layout and construction mode feed the world snapshot", () => {
+  assert.equal(live.state.academy.location, "coastal-barcelona");
+  assert.equal(live.state.academy.layout, "assisted-west");
+  assert.equal(live.state.academy.constructionMode, "assisted");
+  assert.equal(live.snapshot.academy.location, "coastal-barcelona");
+  assert.equal(live.snapshot.academy.layout, "assisted-west");
+  assert.equal(live.snapshot.academy.constructionMode, "assisted");
+  const clubhouse = live.snapshot.buildings.find((building) => building.id === "clubhouse");
+  assert.ok(clubhouse);
+  assert.ok(clubhouse.x < 0);
+});
+
+const advanced = await advanceLiveAcademy(live, "week");
+test("advanceTime moves the live academy date forward", () => {
+  assert.equal(advanced.source, "simulation");
+  assert.notEqual(advanced.snapshot.date, live.snapshot.date);
+  assert.ok(advanced.snapshot.players.length >= 1);
 });
 
 const played = await simulateAcademyMatch(live, { seed: 99, teamSize: 7 });

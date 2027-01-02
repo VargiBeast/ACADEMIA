@@ -32,6 +32,8 @@ export async function createLiveAcademy(options = {}) {
     stage: options.stage ?? 7,
     theme: options.theme || "scandinavian",
     location: options.location || "rural-trondheim",
+    layout: options.layout || "automatic",
+    constructionMode: options.constructionMode || "automatic",
   });
   if (!state.players.length && sim.createPlayer) {
     for (let i = 0; i < 12; i++) {
@@ -50,6 +52,19 @@ export async function createLiveAcademy(options = {}) {
     snapshot: normalizeSnapshot(state),
     api: sim,
   };
+}
+
+export async function advanceLiveAcademy(live, duration = "week") {
+  if (live?.api?.advanceTime && live.state) {
+    const state = live.api.advanceTime(live.state, duration);
+    return {
+      ...live,
+      source: "simulation",
+      state,
+      snapshot: normalizeSnapshot(state),
+    };
+  }
+  return live;
 }
 
 export async function simulateAcademyMatch(live, matchOptions = {}) {
