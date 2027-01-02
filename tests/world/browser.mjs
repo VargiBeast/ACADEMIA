@@ -241,6 +241,9 @@ try {
   await evaluate(cdp, `document.querySelector('#redoBuild').click()`);
   const redone = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
   check("custom placement can redo", /Redo/.test(redone), redone);
+  await evaluate(cdp, `document.querySelector('#moveBuild').click()`);
+  const moved = await evaluate(cdp, "document.querySelector('#placeStatus')?.textContent || ''");
+  check("custom move asks for a selected building", /Select a building|Moving/.test(moved), moved);
   const catalog = await evaluate(cdp, `[...document.querySelector('#placeType').options].map((o) => o.value).join(',')`);
   check("placement catalog includes indoor arena", /indoorArena/.test(catalog), catalog);
   await evaluate(cdp, `document.querySelector('#startPlace').click()`);
