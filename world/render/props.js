@@ -11,15 +11,15 @@ export function createTrainingProps(THREE) {
     cones.push(cone);
   }
   const board = new THREE.Mesh(
-    new THREE.BoxGeometry(2.4, 1.5, 0.08),
-    new THREE.MeshStandardMaterial({ color: "#1d3b2c", roughness: 0.6 }),
+    new THREE.BoxGeometry(3.2, 2.0, 0.1),
+    new THREE.MeshStandardMaterial({ color: "#f4f7f2", roughness: 0.45 }),
   );
-  board.position.set(14, 1.4, -10);
+  board.position.set(14, 1.7, -10);
   const stand = new THREE.Mesh(
     new THREE.BoxGeometry(0.12, 1.4, 0.12),
     new THREE.MeshStandardMaterial({ color: "#8b9298", metalness: 0.3 }),
   );
-  stand.position.set(14, 0.7, -10);
+  stand.position.set(14, 0.85, -10);
   group.add(board, stand);
   group.visible = false;
   return {
