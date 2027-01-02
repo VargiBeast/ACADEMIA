@@ -227,7 +227,18 @@ export async function createRuntime(THREE, container, options = {}) {
     const lod = qualityInfo.resolved === "low" ? "low" : "high";
     actorLod = lod;
     snapshot.players.slice(0, Math.max(4, stage.activity)).forEach((player) => {
-      const actor = createFootballer(THREE, player, lod);
+      const actor = createFootballer(
+        THREE,
+        {
+          ...player,
+          kit: {
+            shirt: player.role === "GK" ? "#f0c14a" : look.accent || player.kit?.shirt || "#c1f870",
+            shorts: player.kit?.shorts || "#102419",
+            socks: player.kit?.socks || "#f4f7f2",
+          },
+        },
+        lod,
+      );
       actors.push(actor);
       scene.add(actor.group);
     });

@@ -141,4 +141,5 @@ Browser checks should load `/world/demo.html`, switch stages, and exercise camer
 - Demo layouts persist after undo, redo, remove and import; Ctrl/Cmd+Z undoes a custom edit
 - Daytime fair weather adds circling birds; stadium stages add dugouts and a named scoreboard
 - Goalkeepers shelter with the squad in rain, snow and evening recovery
+- Home outfielders wear the campus theme accent as a shared academy kit, with gold reserved for goalkeepers
 - Root campus tab integration remains for Codex
