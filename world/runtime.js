@@ -51,6 +51,7 @@ export async function createRuntime(THREE, container, options = {}) {
   let disposed = false;
   let hour = options.timeOfDay ?? snapshot.settings.timeOfDay ?? 16.5;
   let weatherName = options.weather ?? snapshot.settings.weather ?? "clear";
+  let lightning = 0;
   let theme = snapshot.academy.theme;
   let construction = createConstructionState(snapshot.buildings);
   const placement = createPlacementSession();
@@ -411,6 +412,12 @@ export async function createRuntime(THREE, container, options = {}) {
     sky.update(dt, reducedMotion);
     vegetation.update(dt, weatherName === "wind", reducedMotion);
     weather.update(dt, reducedMotion);
+    if (weatherName === "rain" && !reducedMotion) {
+      lightning = Math.max(0, lightning - dt);
+      if (lightning <= 0 && Math.sin(t * 0.41) > 0.993) lightning = 0.12;
+      lighting.setHour(hour, snapshot.stageInfo.id >= 6, weatherName);
+      if (lightning > 0) lighting.hemi.intensity += 1.15;
+    }
     crowdCheer = Math.max(0, crowdCheer - dt);
     crowd.update(dt, reducedMotion, crowdCheer > 0);
     vehicles.update(dt, reducedMotion);
