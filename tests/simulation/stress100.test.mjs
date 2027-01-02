@@ -5,16 +5,60 @@ import {
   advanceTime,
   serializeSimulation,
   restoreSimulation,
+  hireStaff,
+  startScoutMission,
+  listScoutMissions,
+  claimScoutMission,
+  openAcademySite,
+  switchActiveSite,
+  boostTrainingTimer,
+  tickIdleTimers,
+  claimTrainingTimer,
+  collectItem,
+  getQuests,
+  claimQuestReward,
 } from "../../simulation/index.js";
 
 export function run() {
   const t0 = performance.now();
   let state = createSimulation({ seed: 2026100, preset: "Casual" });
   let totalMatches = 0;
+  let missionsClaimed = 0;
+  let itemsCollected = 0;
+  let questsClaimed = 0;
 
   for (let s = 1; s <= 100; s++) {
+    // Exercise new features periodically across the 100-season dynasty
+    if (s === 2 && state.staffMarket.length > 0) {
+      hireStaff(state, state.staffMarket[0].id);
+    }
+    if (s % 5 === 1) {
+      startScoutMission(state, { country: s % 10 === 1 ? "BR" : "ES", durationWeeks: 3 });
+    }
+    if (s === 6 && state.finances.balance >= 25000) {
+      const opened = openAcademySite(state, { country: "ES", city: "Barcelona" });
+      if (opened.ok) {
+        switchActiveSite(state, opened.site.id);
+        switchActiveSite(state, state.sites[0].id);
+      }
+    }
+
+    // Exercise idle boost, claim, collectible pickup, and quest rewards
+    boostTrainingTimer(state, { seconds: 30, source: "whistle" });
+    tickIdleTimers(state, 300);
+    claimTrainingTimer(state);
+    const drop = state.idle.collectibles.find((c) => !c.collected);
+    if (drop && collectItem(state, drop.id).ok) itemsCollected += 1;
+
     state = advanceTime(state, "season");
     totalMatches += state.lastTickReport.matchesPlayed;
+
+    for (const m of listScoutMissions(state, { status: "completed" })) {
+      if (claimScoutMission(state, m.id).ok) missionsClaimed += 1;
+    }
+    for (const q of getQuests(state)) {
+      if (q.completed && !q.claimed && claimQuestReward(state, q.id).ok) questsClaimed += 1;
+    }
 
     // Hard invariants every single season
     assert.equal(state.season, s + 1, `Season counter mismatch at season ${s}`);
@@ -41,10 +85,14 @@ export function run() {
   assert.ok(state.graduates.length >= 100, `Expected >=100 graduates over 100 seasons, got ${state.graduates.length}`);
   assert.ok(retiredCount >= 50, `Expected >=50 retired graduates over 100 seasons, got ${retiredCount}`);
   assert.ok(totalMatches >= 1000, `Expected >=1000 youth matches over 100 seasons, got ${totalMatches}`);
-  assert.ok(state.staff.length <= 16, `Staff payroll should stay bounded, got ${state.staff.length}`);
+  assert.ok(state.staff.length <= 20, `Staff payroll should stay bounded, got ${state.staff.length}`);
   assert.ok(state.finances.balance > -50000, `Finances spiraled into bankruptcy: ${state.finances.balance}`);
   assert.ok(state.finances.balance < 500_000_000, `Finances inflated unrealistically: ${state.finances.balance}`);
   assert.ok(state.history.trophies.length >= 1, `Academy should win at least 1 trophy over 100 seasons`);
+  assert.ok(missionsClaimed >= 10, `Expected >=10 scout missions claimed, got ${missionsClaimed}`);
+  assert.ok(state.sites.length >= 2, "Expected worldwide expansion to >=2 academy sites");
+  assert.ok(itemsCollected >= 10, `Expected >=10 collectibles picked up, got ${itemsCollected}`);
+  assert.ok(questsClaimed >= 5, `Expected >=5 quests claimed, got ${questsClaimed}`);
 
   return {
     seasons: 100,
@@ -54,6 +102,10 @@ export function run() {
     retired: retiredCount,
     multiGenPlayers: multiGenCount,
     returningLegendStaff: returningStaff,
+    sites: state.sites.length,
+    missionsClaimed,
+    itemsCollected,
+    questsClaimed,
     trophies: state.history.trophies.length,
     finalBalance: state.finances.balance,
     saveBytes: serialized.length,

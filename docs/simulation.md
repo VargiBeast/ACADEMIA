@@ -90,7 +90,7 @@ See `/simulation/README.md` for full argument-level reference and secondary help
 
 Every state object returned by `createSimulation`, `advanceTime`, and `restoreSimulation` contains all 21 required top-level properties:
 
-- `schemaVersion` (`"2.0.0"`)
+- `schemaVersion` (`"2.1.0"`, auto-migrates `"2.0.0"` saves in `restoreSimulation`)
 - `seed` (normalized 32-bit unsigned integer; live PRNG state in `rng: { seed, state, calls }`)
 - `date` (ISO `YYYY-MM-DD`)
 - `season` (integer >= 1)
@@ -177,3 +177,54 @@ node tests/simulation/demo.mjs
   2. Wire `serializeSimulation` / `restoreSimulation` into the browser persistence layer (`localStorage` / IndexedDB) with v1 -> v2 save migration.
   3. Pass read-only snapshots of `state` to Grok 1's `/world/index.js` (`world.setState(snapshot)`) and dispatch UI actions through `advanceTime`, `acceptApplicant`, `resolveEvent`, `evaluateTransfer`, and `simulateMatch`.
   4. Reconcile any final field naming tweaks between Grok 1's `setState(snapshot)` expectations and Section 26 state fields.
+
+
+---
+
+## v2.1.0 Open-World & Idle Extensions (Grok 1 HUD / World Reference)
+
+All Section 25 exports remain 100% backward-compatible. New games now start from a bare **dirt pit** (`stage: 1`, minimal facilities, single `dirt_pitch` building, €8,000 balance). Older `schemaVersion: "2.0.0"` saves are automatically migrated to `"2.1.0"` inside `restoreSimulation(data)`.
+
+### New State Fields
+- `state.activeSiteId` (`string`): ID of the currently active academy site.
+- `state.sites` (`Site[]`): Worldwide academy sites. Each site has `id, name, country, city, region, continent, theme, location, layout, constructionMode, stage, reputation, capacity, tuitionFee, scholarships, facilities, buildings, finances: { budget, localIncome, localExpenses }, openedSeason`. Top-level `state.academy`, `state.facilities`, `state.buildings` stay synced to the active site.
+- `state.staff[]` NPC fields: Every staff member includes `id, name, role, nationality, ability, salaryWeekly, hiringFee, loyalty, specialization, siteId, activity, appearance: { seed, skinTone, hairColor, kitColor, accentColor, heightScale }, positionHint: { zone, x, z }`.
+- `state.staffMarket` (`Staff[]`): Hireable staff candidates refreshed annually or via `generateStaffCandidates`.
+- `state.scoutMissions` (`Mission[]`): Active, completed, and claimed regional/international scouting missions (`id, scoutId, scoutName, siteId, country, countryName, region, focusPosition, startedDate, endsAtDate, durationWeeks, cost, status, prospects[]`).
+- `state.idle`:
+  - `trainingTimers`: Per-site map `{ [siteId]: { siteId, totalSeconds, remainingSeconds, ready, xpReward, boostsUsed, maxBoostsPerSession, cooldownSecondsRemaining, sessionsCompleted } }`.
+  - `collectibles`: Array of `{ id, type ("cash" | "gift" | "training_pack" | "scout_tip"), label, amount, siteId, positionHint: { zone, x, z }, spawnedDate, collected }`.
+  - Counters: `totalBoostsUsed`, `totalTrainingClaims`, `totalCollected`.
+- `state.quests`: Array of `{ id, title, description, category, progress, target, completed, claimed, reward: { cash, reputation } }`.
+- `player.siteId`: Site assignment for each academy player.
+
+### New Action Functions (exported from `/simulation/index.js`)
+
+#### Staff & NPCs
+- `createStaffMember(options)` -> `Staff` — Creates a deterministic staff member with NPC `appearance` and `positionHint`.
+- `generateStaffCandidates(state, { count?, role?, nationality?, siteId? })` -> `Staff[]` — Refreshes `state.staffMarket`.
+- `hireStaff(state, candidateOrId, { siteId?, ignoreCap? })` -> `{ ok, staff, cost } | { ok: false, reason }` — Hires staff, deducts integer hiring fee, assigns to site.
+- `fireStaff(state, staffId)` -> `{ ok, staffId, name, severance } | { ok: false, reason }` — Releases staff (blocked if scout is on an active mission).
+- `assignStaffToSite(state, staffId, siteId)` -> `{ ok, staff, siteId } | { ok: false, reason }` — Moves staff between sites and refreshes `positionHint`.
+- `getSiteStaffEffects(state, siteId?)` -> `{ staffCount, coachingAbility, medicalBonus, scoutingBonus, tacticalBonus, extraApplicants, pitchBonus }` — Computes active staff effects for training, medical recovery, recruitment, and pitch quality.
+
+#### Scout Missions
+- `startScoutMission(state, { scoutId?, country?, region?, durationWeeks?, focusPosition?, siteId? })` -> `{ ok, mission, cost } | { ok: false, reason }` — Dispatches an available scout (sets `activity: "scouting_mission"`).
+- `listScoutMissions(state, { status? })` -> `Mission[]` — Lists missions (optionally filtered by `"active" | "completed" | "claimed"`).
+- `claimScoutMission(state, missionId)` -> `{ ok, missionId, applicants } | { ok: false, reason }` — Moves discovered prospects into `state.applicants`.
+
+#### Worldwide Multi-Site Academies
+- `openAcademySite(state, { country, city?, name?, theme?, location?, activate?, cost? })` -> `{ ok, site, cost, starterPlayers, starterCoach } | { ok: false, reason }` — Opens a new bare dirt-pit site (stage 1) with local youth intake & coach.
+- `switchActiveSite(state, siteId)` -> `{ ok, activeSiteId, site } | { ok: false, reason }` — Switches active site and syncs `state.academy`, `state.facilities`, `state.buildings` for the HUD/3D world.
+- `listAcademySites(state)` -> `SiteSummary[]` — Returns HUD-friendly summary of all sites with player/staff counts and `isActive`.
+- `getActiveSite(state)` -> `Site | null` — Returns the currently active site object.
+
+#### Idle-Style Hooks (Training Timers, Collectibles, Quests)
+- `tickIdleTimers(state, elapsedSeconds)` -> `trainingTimers` — Advances training timers and boost cooldowns in real time.
+- `boostTrainingTimer(state, { siteId?, seconds = 30, source = "whistle" })` -> `{ ok, remainingSeconds, ready, boostsRemaining, timer } | { ok: false, reason }` — Shortens timer (e.g. `-30s` whistle boost) with 5s cooldown & 6/session cap.
+- `claimTrainingTimer(state, { siteId? })` -> `{ ok, boostedPlayerIds, sessionsCompleted, timer } | { ok: false, reason }` — Awards deterministic drill boosts to up to 3 site players and resets the timer.
+- `spawnCollectibles(state, { siteId?, count? })` -> `Collectible[]` — Spawns cash/gift/pack drops with 3D `positionHint`.
+- `collectItem(state, collectibleId)` -> `{ ok, item, reward } | { ok: false, reason }` — Collects drop and pays out cash, timer reduction, or reputation.
+- `getQuests(state)` -> `Quest[]` — Updates and returns all quest objectives.
+- `updateQuestProgress(state)` -> `Quest[]` — Recomputes quest progress from live state.
+- `claimQuestReward(state, questId)` -> `{ ok, quest, reward } | { ok: false, reason }` — Claims reward once a quest is completed.

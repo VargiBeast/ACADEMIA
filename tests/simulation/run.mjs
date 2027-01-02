@@ -9,6 +9,10 @@ import * as economySuite from "./economy.test.mjs";
 import * as competitionsSuite from "./competitions.test.mjs";
 import * as careersSuite from "./careers.test.mjs";
 import * as eventsSuite from "./events.test.mjs";
+import * as staffSuite from "./staff.test.mjs";
+import * as scoutingSuite from "./scouting.test.mjs";
+import * as sitesSuite from "./sites.test.mjs";
+import * as idleSuite from "./idle.test.mjs";
 import * as stress100Suite from "./stress100.test.mjs";
 
 const suites = [
@@ -21,6 +25,10 @@ const suites = [
   ["competitions (leagues, World Cup, standings)", competitionsSuite],
   ["careers (graduation, retirement, families)", careersSuite],
   ["events (anti-repetition, cooldowns, choices)", eventsSuite],
+  ["staff (hire/fire/assign, NPC data, effects)", staffSuite],
+  ["scouting (regional missions & prospects)", scoutingSuite],
+  ["sites (dirt-pit start, worldwide sites, migration)", sitesSuite],
+  ["idle (timers, whistle boost, collectibles, quests)", idleSuite],
   ["stress100 (100-season stability & perf)", stress100Suite],
 ];
 
