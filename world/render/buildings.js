@@ -153,6 +153,9 @@ function applyThemeTrim(THREE, group, w, d, h, look = {}) {
     group.add(post);
   } else if (theme === "mediterranean" || theme === "brazilian") {
     group.add(box(THREE, w + 0.4, 0.28, d + 0.4, mat(THREE, look.roof || "#c4653a"), h + 0.2));
+    if (theme === "brazilian") {
+      group.add(box(THREE, w + 0.2, 0.22, d + 0.2, mat(THREE, look.accent || "#ffd24a"), h * 0.62));
+    }
   } else if (theme === "middleEasternLuxury") {
     group.add(box(THREE, w + 0.5, 0.22, d + 0.5, mat(THREE, accent, { metalness: 0.45, roughness: 0.35 }), h + 0.18));
     const dome = new THREE.Mesh(new THREE.SphereGeometry(Math.min(w, d) * 0.18, 12, 8), mat(THREE, accent, { metalness: 0.35 }));

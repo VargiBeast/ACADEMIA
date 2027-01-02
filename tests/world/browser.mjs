@@ -144,6 +144,14 @@ try {
   await evaluate(cdp, `document.querySelector('#theme').value='manhattan'; document.querySelector('#theme').dispatchEvent(new Event('change')); document.querySelector('#location').value='central-manhattan'; document.querySelector('#location').dispatchEvent(new Event('change'));`);
   await delay(800);
   await screenshot(cdp, "manhattan-desktop");
+  await evaluate(cdp, `document.querySelector('#theme').value='japanese'; document.querySelector('#theme').dispatchEvent(new Event('change')); document.querySelector('#location').value='tokyo'; document.querySelector('#location').dispatchEvent(new Event('change'));`);
+  await delay(800);
+  await screenshot(cdp, "japanese-desktop");
+  await evaluate(cdp, `document.querySelector('#theme').value='middleEasternLuxury'; document.querySelector('#theme').dispatchEvent(new Event('change')); document.querySelector('#location').value='dubai'; document.querySelector('#location').dispatchEvent(new Event('change'));`);
+  await delay(800);
+  await screenshot(cdp, "dubai-desktop");
+  await evaluate(cdp, `document.querySelector('#theme').value='scandinavian'; document.querySelector('#theme').dispatchEvent(new Event('change')); document.querySelector('#location').value='rural-trondheim'; document.querySelector('#location').dispatchEvent(new Event('change'));`);
+  await delay(500);
   await evaluate(cdp, `document.querySelector('#night').click()`);
   await delay(700);
   await screenshot(cdp, "night-desktop");

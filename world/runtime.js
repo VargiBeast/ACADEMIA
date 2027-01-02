@@ -28,6 +28,7 @@ import { createCrowd } from "./render/crowd.js";
 import { createVehicles } from "./render/vehicles.js";
 import { createVisitors } from "./render/visitors.js";
 import { createTrainingProps, createThemeLandmarks, createScoreboard, createDugouts, campusRoutine } from "./render/props.js";
+import { createBirds } from "./render/birds.js";
 
 function hintsFromWindow() {
   return {
@@ -125,8 +126,9 @@ export async function createRuntime(THREE, container, options = {}) {
   const trainingProps = createTrainingProps(THREE);
   const scoreboard = createScoreboard(THREE);
   const dugouts = createDugouts(THREE);
+  const birds = createBirds(THREE, qualityInfo.resolved === "low" ? 3 : 8);
   let landmarks = createThemeLandmarks(THREE, look, 1);
-  scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group, landmarks.group, scoreboard.group, dugouts.group);
+  scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group, landmarks.group, scoreboard.group, dugouts.group, birds.group);
 
   const controls = createCameraController(THREE, camera, canvas, () => snapshot.buildings);
   const raycaster = new THREE.Raycaster();
@@ -389,6 +391,8 @@ export async function createRuntime(THREE, container, options = {}) {
     vehicles.update(dt, reducedMotion);
     visitors.update(dt, reducedMotion);
     landmarks.update?.(dt, reducedMotion);
+    birds.update(dt, reducedMotion);
+    birds.group.visible = hour >= 6.5 && hour <= 19.5 && weatherName !== "rain" && weatherName !== "snow";
     if (replayPlaying && replay && !replayPaused) {
       replayProgress = Math.min(1, replayProgress + (dt * replaySpeed) / Math.max(8, replay.durationMinutes * 0.18));
       const frame = sampleReplay(replay, replayProgress);

@@ -1,4 +1,4 @@
-const cache = "academia-v53";
+const cache = "academia-v54";
 const PRECACHE = [
   "./",
   "index.html",
@@ -29,6 +29,7 @@ const PRECACHE = [
   "world/logic/stages.js",
   "world/logic/themes.js",
   "world/mock/simulation-mock.js",
+  "world/render/birds.js",
   "world/render/buildings.js",
   "world/render/camera-controller.js",
   "world/render/characters.js",
