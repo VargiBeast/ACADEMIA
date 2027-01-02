@@ -399,20 +399,23 @@ export async function createRuntime(THREE, container, options = {}) {
         const actor = actors.find((a) => a.player.id === frame.playerId) || actors.find((a) => a.player.role !== "STAFF");
         const homePlayers = actors.filter((a) => a.player.role !== "STAFF");
         homePlayers.forEach((home, i) => {
+          const row = Math.floor(i / 4);
+          const col = i % 4;
           if (home === actor) {
-            home.group.position.x = frame.x * 0.72;
-            home.group.position.z = frame.z * 0.72;
+            home.group.position.x = frame.x * 0.78;
+            home.group.position.z = frame.z * 0.78;
             home.activity = frame.type === "goal" || frame.type === "penalty_goal" ? "shoot" : "pass";
             return;
           }
-          home.group.position.x = frame.x * 0.38 + ((i % 4) - 1.5) * 3.4;
-          home.group.position.z = frame.z * 0.38 + (Math.floor(i / 4) - 1) * 3.6;
+          home.group.position.x = -18 + row * 8 + frame.x * 0.18;
+          home.group.position.z = -12 + col * 8 + frame.z * 0.12;
           home.activity = "pass";
         });
         replayActors.forEach((away, i) => {
-          const spread = (i - 3) * 2.4;
-          away.group.position.x = frame.team === "away" ? frame.x * 0.62 : -frame.x * 0.35 + 8;
-          away.group.position.z = frame.z * 0.55 + spread;
+          const row = Math.floor(i / 4);
+          const col = i % 4;
+          away.group.position.x = 18 - row * 8 + frame.x * 0.18;
+          away.group.position.z = 12 - col * 8 + frame.z * 0.12;
           away.activity = frame.team === "away" && (frame.type === "goal" || frame.type === "penalty_goal") ? "shoot" : "pass";
         });
       }
@@ -641,6 +644,7 @@ export async function createRuntime(THREE, container, options = {}) {
         controls.state.radius = Math.min(controls.state.radius, 54);
         grid.visible = false;
         scoreboard.setVisible(snapshot.academy.stage >= 14);
+        scoreboard.setTeams?.(replay.homeName, replay.awayName);
         scoreboard.setScore(0, 0);
       } else {
         clearReplayCast();

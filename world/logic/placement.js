@@ -14,6 +14,14 @@ export const PLACEABLE_TYPES = [
   "clubhouse",
   "accommodation",
   "parking",
+  "pool",
+  "recovery",
+  "scouting",
+  "offices",
+  "hotel",
+  "museum",
+  "nutrition",
+  "laboratory",
 ];
 
 export function createPlacementSession() {

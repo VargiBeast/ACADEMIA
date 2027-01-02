@@ -110,28 +110,37 @@ export function createScoreboard(THREE) {
   group.scale.setScalar(1.15);
   group.visible = false;
 
-  function paint(home = 0, away = 0) {
+  function paint(home = 0, away = 0, homeName = "HOME", awayName = "AWAY") {
     ctx.fillStyle = "#102419";
     ctx.fillRect(0, 0, 256, 96);
+    ctx.fillStyle = "#9ad0a8";
+    ctx.font = "bold 16px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(homeName).slice(0, 12), 64, 24);
+    ctx.fillText(String(awayName).slice(0, 12), 192, 24);
     ctx.fillStyle = "#c1f870";
     ctx.font = "bold 42px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`${home} – ${away}`, 128, 62);
+    ctx.fillText(`${home} – ${away}`, 128, 70);
     texture.needsUpdate = true;
   }
   paint(0, 0);
   let last = "0-0";
+  let names = { home: "HOME", away: "AWAY" };
 
   return {
     group,
     setVisible(visible) {
       group.visible = Boolean(visible);
     },
+    setTeams(homeName, awayName) {
+      names = { home: homeName || "HOME", away: awayName || "AWAY" };
+      last = "";
+    },
     setScore(home, away) {
-      const key = `${home}-${away}`;
+      const key = `${home}-${away}-${names.home}-${names.away}`;
       if (key === last) return;
       last = key;
-      paint(home, away);
+      paint(home, away, names.home, names.away);
     },
     dispose() {
       texture.dispose();

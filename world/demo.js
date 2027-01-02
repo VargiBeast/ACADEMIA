@@ -12,6 +12,23 @@ const cameras = document.querySelector("#cameras");
 const stages = listStages();
 const placeType = document.querySelector("#placeType");
 let liveAcademy = null;
+let replaySpeed = 1;
+
+function persistLayout() {
+  const snap = world.getSnapshot?.();
+  if (!snap?.buildings?.length) return;
+  try {
+    localStorage.setItem(
+      "academia-world-demo-layout",
+      JSON.stringify({
+        stage: snap.academy?.stage,
+        theme: snap.academy?.theme,
+        location: snap.academy?.location,
+        buildings: snap.buildings,
+      }),
+    );
+  } catch {}
+}
 
 function log(message) {
   const item = document.createElement("li");
@@ -55,10 +72,11 @@ if (savedLayout?.stage) {
   if (info) stageName.textContent = `${info.id}. ${info.name}`;
 }
 if (savedLayout?.theme) document.querySelector("#theme").value = savedLayout.theme;
+if (savedLayout?.location) document.querySelector("#location").value = savedLayout.location;
 const world = await createWorld(viewport, {
   forceFallback: new URLSearchParams(location.search).get("fallback") === "1",
   snapshot: savedLayout?.buildings?.length
-    ? { ...snapshotFor(savedLayout.stage || 1), buildings: savedLayout.buildings, academy: { ...snapshotFor(savedLayout.stage || 1).academy, stage: savedLayout.stage || 1, theme: savedLayout.theme || "scandinavian" } }
+    ? { ...snapshotFor(savedLayout.stage || 1), buildings: savedLayout.buildings, academy: { ...snapshotFor(savedLayout.stage || 1).academy, stage: savedLayout.stage || 1, theme: savedLayout.theme || "scandinavian", location: savedLayout.location || "rural-trondheim" } }
     : snapshotFor(1),
   onReady(info) {
     status.textContent = info.fallback
@@ -88,12 +106,7 @@ const world = await createWorld(viewport, {
   },
   onPlacementRequest(building) {
     const snap = world.getSnapshot?.();
-    try {
-      localStorage.setItem(
-        "academia-world-demo-layout",
-        JSON.stringify({ stage: snap?.academy?.stage, theme: snap?.academy?.theme, buildings: snap?.buildings || [] }),
-      );
-    } catch {}
+    persistLayout();
     log(`Placement request: ${building.id}`);
   },
   onPlacementPreview(preview) {
@@ -231,10 +244,19 @@ document.querySelector("#rotatePlace").addEventListener("click", () => world.rot
 document.querySelector("#cancelPlace").addEventListener("click", () => world.cancelPlacement?.());
 document.querySelector("#removeBuild").addEventListener("click", () => {
   const result = world.removeSelected?.();
+  if (result?.ok) persistLayout();
   log(result?.ok ? "Building removed" : result?.reasons?.includes("protected") ? "The pitch and stadium stay in place" : "Select a building first");
 });
-document.querySelector("#undoBuild").addEventListener("click", () => world.undoConstruction?.());
-document.querySelector("#redoBuild").addEventListener("click", () => world.redoConstruction?.());
+document.querySelector("#undoBuild").addEventListener("click", () => {
+  world.undoConstruction?.();
+  persistLayout();
+  log("Undo");
+});
+document.querySelector("#redoBuild").addEventListener("click", () => {
+  world.redoConstruction?.();
+  persistLayout();
+  log("Redo");
+});
 document.querySelector("#loadSim").addEventListener("click", async () => {
   liveAcademy = await createLiveAcademy({
     stage: Number(stageInput.value),
@@ -264,7 +286,9 @@ document.querySelector("#playMatch").addEventListener("click", async () => {
 document.querySelector("#pauseReplay").addEventListener("click", () => world.pauseReplay?.());
 document.querySelector("#resumeReplay").addEventListener("click", () => world.resumeReplay?.());
 document.querySelector("#fastReplay").addEventListener("click", () => {
-  const speed = world.setReplaySpeed?.(2) || 2;
+  replaySpeed = replaySpeed === 2 ? 1 : 2;
+  const speed = world.setReplaySpeed?.(replaySpeed) || replaySpeed;
+  document.querySelector("#fastReplay").textContent = speed === 2 ? "1x speed" : "2x speed";
   log(`Replay speed ${speed}x`);
 });
 document.querySelector("#exportLayout").addEventListener("click", () => {
@@ -272,6 +296,7 @@ document.querySelector("#exportLayout").addEventListener("click", () => {
   const payload = {
     stage: snap?.academy?.stage,
     theme: snap?.academy?.theme,
+    location: snap?.academy?.location,
     buildings: snap?.buildings || [],
   };
   document.querySelector("#layoutJson").value = JSON.stringify(payload, null, 2);
@@ -292,9 +317,10 @@ document.querySelector("#importLayout").addEventListener("click", () => {
     const snap = world.getSnapshot?.() || snapshotFor(stageInput.value);
     world.setState({
       ...snap,
-      academy: { ...snap.academy, stage: payload.stage || snap.academy.stage, theme: payload.theme || snap.academy.theme },
+      academy: { ...snap.academy, stage: payload.stage || snap.academy.stage, theme: payload.theme || snap.academy.theme, location: payload.location || snap.academy.location },
       buildings: payload.buildings,
     });
+    persistLayout();
     log(`Imported ${payload.buildings.length} buildings`);
   } catch (error) {
     log(`Import failed: ${error.message}`);
