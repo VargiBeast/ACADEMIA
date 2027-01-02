@@ -121,6 +121,13 @@ const world = await createWorld(viewport, {
       ? "Plot is free. Click to confirm, R to rotate, Esc to cancel."
       : `Blocked: ${preview.reasons.join(", ")}`;
   },
+  onReplayEnd(replay) {
+    const hud = document.querySelector("#hud");
+    if (!hud || !replay) return;
+    hud.hidden = false;
+    hud.textContent = `${replay.homeName} ${replay.score.home}–${replay.score.away} ${replay.awayName} · Full time`;
+    log("Replay finished");
+  },
   onReplayFrame(frame, replay) {
     const hud = document.querySelector("#hud");
     if (!hud) return;

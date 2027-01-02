@@ -28,6 +28,7 @@ const world = await createWorld(container, {
   onUpgradeRequest(upgradeId) {},
   onReady(info) {},
   onError(error) {},
+  onReplayEnd(replay) {},
 });
 ```
 

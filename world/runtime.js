@@ -461,6 +461,11 @@ export async function createRuntime(THREE, container, options = {}) {
         clearReplayCast();
         scoreboard.setVisible(false);
         grid.visible = construction.mode === "custom";
+        try {
+          options.onReplayEnd?.(replay);
+        } catch (error) {
+          options.onError?.(error);
+        }
       }
     } else {
       if (replayActors.length) clearReplayCast();
