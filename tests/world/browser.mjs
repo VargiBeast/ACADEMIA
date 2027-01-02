@@ -217,7 +217,10 @@ try {
   const windWeather = await evaluate(cdp, "document.querySelector('#weather').value");
   check("wind weather can be selected", windWeather === "wind", windWeather);
   await evaluate(cdp, `document.querySelector('#weather').value='cloudy'; document.querySelector('#weather').dispatchEvent(new Event('change'));`);
-  await delay(300);
+  await delay(400);
+  await screenshot(cdp, "cloudy-stage-14");
+  const cloudyWeather = await evaluate(cdp, "document.querySelector('#weather').value");
+  check("cloudy weather can be selected", cloudyWeather === "cloudy", cloudyWeather);
 
   await evaluate(cdp, `document.querySelector('#construction').value='custom'; document.querySelector('#construction').dispatchEvent(new Event('change')); document.querySelector('#startPlace').click();`);
   const placing = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
