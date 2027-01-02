@@ -143,6 +143,7 @@ stageInput.addEventListener("input", () => {
   const info = stages[stage - 1];
   stageName.textContent = `${info.id}. ${info.name}`;
   world.setState(snapshotFor(stage));
+  showSeason();
   if (getStage(stage).lighting === "night-city") {
     document.querySelector("#hour").value = "21";
     world.setTimeOfDay(21);
@@ -157,6 +158,14 @@ document.querySelector("#night").addEventListener("click", () => {
   showRoutine();
   log("Night match lighting");
 });
+
+function showSeason() {
+  const snap = world.getSnapshot?.();
+  const el = document.querySelector("#seasonLine");
+  if (!el || !snap) return;
+  el.textContent = `Season ${snap.season || 1} · ${snap.date || "2027-01-01"} · ${snap.players?.length || 0} players`;
+}
+showSeason();
 
 function showRoutine() {
   const weather = document.querySelector("#weather").value;
@@ -274,6 +283,7 @@ document.querySelector("#loadSim").addEventListener("click", async () => {
     location: document.querySelector("#location").value,
   });
   world.setState(liveAcademy.snapshot);
+  showSeason();
   log(`Loaded ${liveAcademy.source} academy with ${liveAcademy.snapshot.players.length} players`);
 });
 document.querySelector("#playMatch").addEventListener("click", async () => {

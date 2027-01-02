@@ -460,6 +460,13 @@ export async function createRuntime(THREE, container, options = {}) {
     }
     actors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
     replayActors.forEach((actor) => animateFootballer(actor, t, reducedMotion));
+    if (!reducedMotion) {
+      campus.traverse((obj) => {
+        if (obj.userData.buildingType === "fountain" && obj.children[1]) {
+          obj.children[1].position.y = 1.3 + Math.sin(t * 3) * 0.18;
+        }
+      });
+    }
     renderer.render(scene, camera);
   }
   frame();
