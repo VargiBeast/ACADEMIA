@@ -99,7 +99,9 @@ export function createThemeLandmarks(THREE, look = {}, stage = 1) {
       new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.35 }),
     );
     pylon.position.set(18, 3.5, 32);
-    group.add(pylon);
+    const pylonB = pylon.clone();
+    pylonB.position.set(22, 3.5, 32);
+    group.add(pylon, pylonB);
   }
   const flags = [];
   group.traverse((obj) => {
