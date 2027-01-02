@@ -375,7 +375,7 @@ export function createBuildingMesh(THREE, building, ctx) {
     }
     case "statue":
       group.add(box(THREE, 1.6, 1.2, 1.6, mat(THREE, "#b7b3a8"), 0.6));
-      group.add(box(THREE, 0.7, 2.4, 0.5, mat(THREE, "#c1f870"), 2.4));
+      group.add(box(THREE, 0.7, 2.4, 0.5, mat(THREE, look.accent || "#c1f870"), 2.4));
       break;
     case "trainingCage": {
       const cage = new THREE.Mesh(
