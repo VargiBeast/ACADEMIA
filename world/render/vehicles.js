@@ -30,7 +30,24 @@ export function createVehicles(THREE, stage) {
     );
     body.position.y = 0.7;
     body.castShadow = true;
-    car.add(body);
+    const cabin = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 0.7, 1.45),
+      new THREE.MeshStandardMaterial({ color: "#8ec4d6", roughness: 0.2, metalness: 0.3 }),
+    );
+    cabin.position.set(-0.2, 1.25, 0);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: "#1b1f24", roughness: 0.8 });
+    for (const [x, z] of [
+      [-1.05, 0.78],
+      [1.05, 0.78],
+      [-1.05, -0.78],
+      [1.05, -0.78],
+    ]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.18, 8), wheelMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(x, 0.28, z);
+      car.add(wheel);
+    }
+    car.add(body, cabin);
     return car;
   }
 
