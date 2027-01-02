@@ -22,6 +22,10 @@ export const PLACEABLE_TYPES = [
   "museum",
   "nutrition",
   "laboratory",
+  "indoorArena",
+  "university",
+  "reception",
+  "busStation",
 ];
 
 export function createPlacementSession() {

@@ -232,6 +232,11 @@ try {
   await evaluate(cdp, `document.querySelector('#confirmPlace').click()`);
   const confirmed = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
   check("custom placement can confirm", /Confirmed/.test(confirmed), confirmed);
+  await evaluate(cdp, `document.querySelector('#undoBuild').click()`);
+  const undone = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
+  check("custom placement can undo", /Undo/.test(undone), undone);
+  const catalog = await evaluate(cdp, `[...document.querySelector('#placeType').options].map((o) => o.value).join(',')`);
+  check("placement catalog includes indoor arena", /indoorArena/.test(catalog), catalog);
   await evaluate(cdp, `document.querySelector('#startPlace').click()`);
   await evaluate(cdp, `document.querySelector('#exportLayout').click()`);
   const exported = await evaluate(cdp, "document.querySelector('#layoutJson')?.value || ''");
