@@ -272,7 +272,11 @@ document.querySelector("#loadSim").addEventListener("click", async () => {
 });
 document.querySelector("#playMatch").addEventListener("click", async () => {
   if (!liveAcademy) {
-    liveAcademy = await createLiveAcademy({ stage: Number(stageInput.value) });
+    liveAcademy = await createLiveAcademy({
+      stage: Number(stageInput.value),
+      theme: document.querySelector("#theme").value,
+      location: document.querySelector("#location").value,
+    });
     world.setState(liveAcademy.snapshot);
   }
   const played = await simulateAcademyMatch(liveAcademy);
@@ -287,8 +291,16 @@ document.querySelector("#playMatch").addEventListener("click", async () => {
     `${played.replay.homeName} ${played.replay.score.home}–${played.replay.score.away} ${played.replay.awayName} · ${played.source}`;
   played.replay.frames.slice(0, 8).forEach((frame) => log(frame.label));
 });
-document.querySelector("#pauseReplay").addEventListener("click", () => world.pauseReplay?.());
-document.querySelector("#resumeReplay").addEventListener("click", () => world.resumeReplay?.());
+document.querySelector("#pauseReplay").addEventListener("click", () => {
+  world.pauseReplay?.();
+  const hud = document.querySelector("#hud");
+  if (hud && !hud.hidden && !/paused/.test(hud.textContent)) hud.textContent = `${hud.textContent} · paused`;
+  log("Replay paused");
+});
+document.querySelector("#resumeReplay").addEventListener("click", () => {
+  world.resumeReplay?.();
+  log("Replay resumed");
+});
 document.querySelector("#fastReplay").addEventListener("click", () => {
   replaySpeed = replaySpeed === 2 ? 1 : 2;
   const speed = world.setReplaySpeed?.(replaySpeed) || replaySpeed;

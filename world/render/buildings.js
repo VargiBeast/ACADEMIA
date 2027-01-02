@@ -323,7 +323,8 @@ export function createBuildingMesh(THREE, building, ctx) {
       break;
     }
     case "pool": {
-      const water = box(THREE, 18, 0.4, 10, mat(THREE, "#3aa0c2", { map: textures.water(), roughness: 0.15, metalness: 0.3 }), 0.2);
+      group.add(box(THREE, 20, 0.28, 12, mat(THREE, "#d9dde0"), 0.14));
+      const water = box(THREE, 18, 0.4, 10, mat(THREE, "#3aa0c2", { map: textures.water(), roughness: 0.15, metalness: 0.3 }), 0.28);
       group.add(water);
       break;
     }
@@ -370,7 +371,8 @@ export function createBuildingMesh(THREE, building, ctx) {
       break;
     }
     case "busStation":
-      group.add(box(THREE, 14, 3.4, 4, mat(THREE, "#d7d2c6"), 1.7));
+      group.add(box(THREE, 14, 3.4, 4, mat(THREE, look.wall || "#d7d2c6"), 1.7));
+      group.add(box(THREE, 15.2, 0.22, 5.2, mat(THREE, look.roof || "#2c3538"), 3.5));
       break;
     case "rooftopPitch": {
       const roofPitch = pitchMesh(THREE, { type: "pitchNatural" }, textures, "striped");

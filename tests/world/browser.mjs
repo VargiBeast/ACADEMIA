@@ -174,6 +174,10 @@ try {
   await delay(800);
   const hud = await evaluate(cdp, "document.querySelector('#hud')?.outerHTML || 'missing'");
   check("replay HUD shows the live score", /Academy|Trondheim|Save|GOAL/.test(hud), hud);
+  await evaluate(cdp, `document.querySelector('#pauseReplay').click()`);
+  const pausedHud = await evaluate(cdp, "document.querySelector('#hud')?.textContent || ''");
+  check("pause keeps the replay HUD", /paused/.test(pausedHud), pausedHud);
+  await evaluate(cdp, `document.querySelector('#resumeReplay').click()`);
   const exceptions = cdp.events
     .filter((e) => e.method === "Runtime.exceptionThrown")
     .map((e) => e.params.exceptionDetails?.exception?.description || e.params.exceptionDetails?.text || "exception");
