@@ -1,4 +1,4 @@
-const cache = "academia-v123";
+const cache = "academia-v124";
 const PRECACHE = [
   "./",
   "index.html",
@@ -10,6 +10,11 @@ const PRECACHE = [
   "manrope.woff2",
   "game.webmanifest",
   "world/demo.html",
+  "world/studio.html",
+  "world/dynasty.js",
+  "world/dynasty.css",
+  "world/career.js",
+  "world/park.js",
   "world/demo.css",
   "world/demo.js",
   "world/hud.css",
@@ -80,11 +85,7 @@ const PRECACHE = [
   "data/football/events.js",
 ];
 self.oninstall = (e) =>
-  e.waitUntil(
-    caches
-      .open(cache)
-      .then((c) => c.addAll(PRECACHE)),
-  );
+  e.waitUntil(caches.open(cache).then((c) => c.addAll(PRECACHE)));
 self.onfetch = (e) => {
   if (!e.request.url.startsWith(self.registration.scope)) return;
   e.respondWith(
@@ -96,6 +97,14 @@ self.onfetch = (e) => {
         }
         return r;
       })
-      .catch(() => caches.match(e.request)),
+      .catch(() => caches.match(e.request, { ignoreSearch: true })),
   );
 };
+self.onactivate = (e) =>
+  e.waitUntil(
+    (async () => {
+      for (const k of await caches.keys())
+        if (/^academia-v\d+$/.test(k) && k !== cache) await caches.delete(k);
+      await self.clients.claim();
+    })(),
+  );

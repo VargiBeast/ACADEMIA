@@ -1,6 +1,16 @@
 # ACADEMIA • Football Dynasty
 
-This first playable edition is an original, fictional seven-a-side youth management game. Open index.html through a static HTTP server or publish main from the root with GitHub Pages. No package installation is required. Saves are specific to the browser and site.
+## 3D Dynasty
+
+Open [Dynasty](world/demo.html) to start in Trondheim. Auto Build uses the founding grant for a complete stadium and six supporting facilities. Later upgrades spend club funds. Play the seven chapters across the first eleven weeks, then keep managing the club. The activity on the pitch is ambient. Matchday simulates separate seven-a-side results.
+
+The Cheats menu accepts typed codes and taps. The game keeps one local backup before the first cheat. Restore it from the bottom of that menu. Dynasty uses localStorage key `academia.park.v1` and has its own save. The [manual workshop](world/studio.html) is an independent layout sandbox. Three.js is bundled under assets/world/vendor/three and Lucide icon credits are in world/icons-license.txt.
+
+Serve the repository root over HTTP for local development. Run `node tests/dynasty.mjs` to check the campaign, campus economy and cheats.
+
+## Classic career
+
+[Classic](index.html?classic) is an original, fictional seven-a-side youth management game. Open index.html through a static HTTP server or publish main from the root with GitHub Pages. No package installation is required. Saves are specific to the browser and site.
 
 Play 12 fixtures per season and earn 24 points to win the cup. The seven strongest players play. Focus training, choose tactics, scout prospects, earn coaching qualifications, and buy five campus stages. The first stage is free. Graduates leave at 18 and can return as coaches after five full seasons. Rename the academy or enter a cheat under Settings.
 
