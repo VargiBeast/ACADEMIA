@@ -331,8 +331,13 @@ document.querySelector("#playMatch").addEventListener("click", async () => {
     world.setState(liveAcademy.snapshot);
   }
   const played = await simulateAcademyMatch(liveAcademy);
-  document.querySelector("#hour").value = "16.5";
-  world.setTimeOfDay(16.5);
+  const hourNow = Number(document.querySelector("#hour").value);
+  if (hourNow < 19 && hourNow >= 7) {
+    document.querySelector("#hour").value = "16.5";
+    world.setTimeOfDay(16.5);
+  } else {
+    world.setTimeOfDay(hourNow);
+  }
   world.setCameraMode("cinematic");
   showRoutine();
   world.playReplay?.(played.replay);
