@@ -781,11 +781,15 @@ export async function createRuntime(THREE, container, options = {}) {
       return snapshot;
     },
     getActorPositions() {
-      return [...actors, ...replayActors]
-        .filter((actor) => actor.player?.role !== "STAFF")
-        .map((actor) => ({
+      return [
+        ...actors.map((actor) => ({ actor, team: "home" })),
+        ...replayActors.map((actor) => ({ actor, team: "away" })),
+      ]
+        .filter(({ actor }) => actor.player?.role !== "STAFF")
+        .map(({ actor, team }) => ({
           id: actor.player.id,
           role: actor.player.role,
+          team,
           x: actor.group.position.x,
           z: actor.group.position.z,
         }));

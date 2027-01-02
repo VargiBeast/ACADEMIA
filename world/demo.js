@@ -240,7 +240,7 @@ function drawMinimap() {
   dots.slice(0, 22).forEach((player) => {
     const x = 70 + (player.x / radius) * 60;
     const y = 70 + (player.z / radius) * 60;
-    ctx.fillStyle = player.role === "GK" ? "#f0c14a" : "#f4f7f2";
+    ctx.fillStyle = player.role === "GK" ? "#f0c14a" : player.team === "away" ? "#c44536" : "#f4f7f2";
     ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
   });
 }
