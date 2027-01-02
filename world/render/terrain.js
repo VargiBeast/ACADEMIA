@@ -87,6 +87,11 @@ export function createTerrain(THREE, textures, landRadius, look = {}, weather = 
     setRadius(radius) {
       ground.scale.setScalar((radius + 36) / (landRadius + 36));
     },
+    update(dt, reducedMotion) {
+      if (reducedMotion || !water.visible || !water.material.map) return;
+      water.material.map.offset.x = (water.material.map.offset.x + dt * 0.03) % 1;
+      water.material.map.offset.y = (water.material.map.offset.y + dt * 0.02) % 1;
+    },
   };
 }
 

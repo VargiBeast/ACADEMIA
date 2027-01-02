@@ -433,6 +433,7 @@ export async function createRuntime(THREE, container, options = {}) {
     const t = clock.elapsedTime;
     controls.update(dt, reducedMotion);
     sky.update(dt, reducedMotion);
+    terrain.update?.(dt, reducedMotion);
     if (sky.stars) {
       sky.stars.position.copy(camera.position);
       sky.stars.quaternion.copy(camera.quaternion);
