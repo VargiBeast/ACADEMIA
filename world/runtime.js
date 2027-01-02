@@ -248,6 +248,7 @@ export async function createRuntime(THREE, container, options = {}) {
       stage.id >= 14 ? Math.min(crowdCap, 96 + stage.activity * 4) : stage.id >= 7 ? Math.min(36, crowdCap) : 0,
       night,
       look.accent,
+      stage.id >= 18,
     );
     vehicles = createVehicles(THREE, stage.id);
     scene.remove(visitors.group);
