@@ -148,16 +148,31 @@ export async function createRuntime(THREE, container, options = {}) {
       const child = campus.children.pop();
       child.traverse?.((obj) => {
         obj.geometry?.dispose?.();
+        const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+        mats.forEach((mat) => mat.dispose?.());
       });
     }
-    actors.forEach((actor) => scene.remove(actor.group));
+    actors.forEach((actor) => {
+      actor.group.traverse?.((obj) => {
+        obj.geometry?.dispose?.();
+        const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+        mats.forEach((mat) => mat.dispose?.());
+      });
+      scene.remove(actor.group);
+    });
     actors.splice(0, actors.length);
-    replayActors.forEach((actor) => scene.remove(actor.group));
-    replayActors.splice(0, replayActors.length);
+    clearReplayCast();
   }
 
   function clearReplayCast() {
-    replayActors.forEach((actor) => scene.remove(actor.group));
+    replayActors.forEach((actor) => {
+      actor.group.traverse?.((obj) => {
+        obj.geometry?.dispose?.();
+        const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+        mats.forEach((mat) => mat.dispose?.());
+      });
+      scene.remove(actor.group);
+    });
     replayActors.splice(0, replayActors.length);
   }
 

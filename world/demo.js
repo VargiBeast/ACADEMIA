@@ -238,8 +238,10 @@ document.querySelector("#location").addEventListener("change", async () => {
 document.querySelector("#construction").addEventListener("change", (e) => {
   world.setConstructionMode(e.target.value);
   if (e.target.value === "assisted") {
-    world.setState(createMockSnapshot({ academy: { stage: Number(stageInput.value), layout: "assisted-west" } }));
-    log("Assisted layout: clubhouse moved to the west terrace");
+    const west = document.querySelector("#construction").dataset.assisted !== "west";
+    document.querySelector("#construction").dataset.assisted = west ? "west" : "east";
+    world.setState(createMockSnapshot({ academy: { stage: Number(stageInput.value), layout: west ? "assisted-west" : "automatic", theme: document.querySelector("#theme").value, location: document.querySelector("#location").value } }));
+    log(west ? "Assisted layout: clubhouse moved to the west terrace" : "Assisted layout: clubhouse restored to the east terrace");
   } else if (e.target.value === "automatic") {
     world.setState(snapshotFor(stageInput.value));
     log("Automatic layout restored");
