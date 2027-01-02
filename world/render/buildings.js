@@ -415,9 +415,21 @@ export function createBuildingMesh(THREE, building, ctx) {
           group.add(post);
         }
       }
+      for (let z = -24; z <= 24; z += 4) {
+        for (const x of [-34, 34]) {
+          const post = box(THREE, 0.16, 2.1, 0.16, postMat, 1.05);
+          post.position.set(x, 0, z);
+          group.add(post);
+        }
+      }
       for (const z of [-24, 24]) {
         const rail = box(THREE, 68, 0.08, 0.08, postMat, 1.7);
         rail.position.z = z;
+        group.add(rail);
+      }
+      for (const x of [-34, 34]) {
+        const rail = box(THREE, 0.08, 0.08, 48, postMat, 1.7);
+        rail.position.x = x;
         group.add(rail);
       }
       break;
