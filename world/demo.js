@@ -133,7 +133,7 @@ const world = await createWorld(viewport, {
     if (!hud) return;
     hud.hidden = false;
     const score = frame.score || replay.score;
-    hud.textContent = `${replay.homeName} ${score.home}–${score.away} ${replay.awayName} · ${frame.label}`;
+    hud.textContent = `${replay.homeName} ${score.home}–${score.away} ${replay.awayName} · ${Math.round(frame.minute)}' · ${frame.label}`;
   },
 });
 
