@@ -48,6 +48,7 @@ export function createVisitors(THREE, stage, hour = 16, weather = "clear", quali
           person.mesh.position.set(Math.cos(person.phase) * person.radius, 0, Math.sin(person.phase) * person.radius * 0.55);
         }
         person.mesh.rotation.y = person.phase;
+        person.mesh.position.y = reducedMotion ? 0 : Math.abs(Math.sin(person.phase * 6)) * 0.06;
       });
     },
     dispose() {},
