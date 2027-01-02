@@ -233,6 +233,9 @@ try {
 
   await evaluate(cdp, `[...document.querySelectorAll('#cameras button')].find(b => b.textContent==='aerial').click()`);
   await delay(400);
+  await evaluate(cdp, `[...document.querySelectorAll('#cameras button')].find(b => b.textContent==='firstPerson').click()`);
+  await delay(400);
+  await screenshot(cdp, "first-person-stage-14");
   await evaluate(cdp, `document.querySelector('#resetCam').click()`);
   await delay(300);
   check("camera buttons clickable", true);
