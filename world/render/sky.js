@@ -32,6 +32,7 @@ export function createSky(THREE, scene) {
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(520, 24, 16), material);
   mesh.name = "sky";
+  mesh.renderOrder = -1;
   scene.add(mesh);
 
   const sun = new THREE.Mesh(
@@ -61,10 +62,25 @@ export function createSky(THREE, scene) {
   }
   scene.add(clouds);
 
+  const stars = new THREE.Group();
+  stars.name = "stars";
+  const starMat = new THREE.MeshBasicMaterial({ color: "#f4f7fb", fog: false });
+  for (let i = 0; i < 42; i++) {
+    const star = new THREE.Mesh(new THREE.SphereGeometry(0.28 + (i % 3) * 0.08, 6, 6), starMat);
+    const u = ((i * 47 + 13) % 97) / 97;
+    const v = ((i * 29 + 7) % 89) / 89;
+    star.position.set(-42 + u * 84, 25 + v * 13, -74);
+    stars.add(star);
+  }
+  stars.visible = false;
+  stars.renderOrder = 2;
+  scene.add(stars);
+
   return {
     mesh,
     sun,
     clouds,
+    stars,
     setHour(hour, weather, look = {}) {
       const t = ((hour % 24) + 24) % 24;
       const night = t < 6 || t > 20;
@@ -84,6 +100,7 @@ export function createSky(THREE, scene) {
       }
       const angle = ((t - 6) / 12) * Math.PI;
       sun.position.set(Math.cos(angle) * 220, Math.sin(angle) * 160 + 20, -80);
+      stars.visible = night;
       clouds.visible = weather !== "clear" || t > 7;
       clouds.children.forEach((cloud) => {
         cloud.scale.setScalar(weather === "rain" || weather === "snow" ? 1.35 : weather === "cloudy" ? 1.15 : 1);
