@@ -244,6 +244,8 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
   assert.ok(replay.frames[0].x > 10);
   const mid = pitchFromShot(50, 50, "home");
   assert.ok(Math.abs(mid.x) < 0.01);
+  const awayShot = pitchFromShot(88, 50, "away");
+  assert.ok(awayShot.x < -10);
   assert.equal(sampleReplay(replay, 1).type, "goal");
   assert.equal(sampleReplay(replay, 1).score.home, 1);
   const later = buildReplay({
