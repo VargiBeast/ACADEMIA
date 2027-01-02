@@ -46,9 +46,9 @@ export function createVehicles(THREE, stage) {
     group.add(coach);
     vehicles.push({ mesh: coach, radius: 64, speed: 0.1, phase: 4.2 });
   }
-  if (stage >= 12) {
+  if (stage >= 9) {
     const colors = ["#c44536", "#f0c14a", "#d9dde0", "#2c3538", "#6aa7d8", "#8d5a34", "#1d4e89", "#e8c872"];
-    const parked = stage >= 18 ? colors.length : 4;
+    const parked = stage >= 18 ? colors.length : stage >= 12 ? 4 : 2;
     colors.slice(0, parked).forEach((color, i) => {
       const car = makeCar(color);
       car.position.set(70 + (i % 2) * 4.2, 0, 12 + Math.floor(i / 2) * 3.4);
