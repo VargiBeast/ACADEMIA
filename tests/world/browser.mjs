@@ -200,6 +200,9 @@ try {
   await evaluate(cdp, `document.querySelector('#exportLayout').click()`);
   const exported = await evaluate(cdp, "document.querySelector('#layoutJson')?.value || ''");
   check("custom layout can be exported", /"buildings"/.test(exported) && /pitch-main|stadium-main/.test(exported), exported.slice(0, 80));
+  await evaluate(cdp, `document.querySelector('#importLayout').click()`);
+  const imported = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
+  check("custom layout can be imported", /Imported/.test(imported), imported);
   await screenshot(cdp, "placement-grid-desktop");
 
   await evaluate(cdp, `document.querySelector('#playMatch').click()`);
