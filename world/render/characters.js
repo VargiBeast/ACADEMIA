@@ -82,6 +82,9 @@ export function animateFootballer(actor, t, reducedMotion) {
   if (actor.activity === "keeper") {
     actor.parts.leftArm.rotation.z = 0.6;
     actor.parts.rightArm.rotation.z = -0.6;
+    actor.parts.hips.rotation.z = reducedMotion ? 0 : Math.sin(t * 2.4 + actor.phase) * 0.18;
+  } else if (actor.parts.hips) {
+    actor.parts.hips.rotation.z = 0;
   }
   if (actor.activity === "celebrate") {
     actor.parts.leftArm.rotation.z = 0.9;
