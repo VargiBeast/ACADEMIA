@@ -282,7 +282,11 @@ export function createBuildingMesh(THREE, building, ctx) {
       group.add(box(THREE, 8, 0.2, 4, mat(THREE, "#c2b089"), 0.2));
       break;
     case "indoorArena":
-      group.add(modernBlock(THREE, 46, 30, 13, look.wall || "#d5dde2", textures.glass(), look));
+      group.add(
+        timber && look.theme !== "manhattan"
+          ? timberHall(THREE, 46, 30, 13, wall, roofColor, textures, look)
+          : modernBlock(THREE, 46, 30, 13, look.wall || "#d5dde2", textures.glass(), look),
+      );
       const sign = box(THREE, 10, 1.4, 0.2, mat(THREE, look.accent || "#c1f870"), 8.4);
       sign.position.z = 15.2;
       group.add(sign);
