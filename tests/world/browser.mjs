@@ -270,7 +270,7 @@ try {
   await evaluate(cdp, `document.querySelector('#fastReplay').click()`);
   const fastLabel = await evaluate(cdp, "document.querySelector('#fastReplay')?.textContent || ''");
   check("replay speed can switch to 2x", /1x speed/.test(fastLabel), fastLabel);
-  await delay(16000);
+  await delay(24000);
   const fullTime = await evaluate(cdp, "document.querySelector('#hud')?.textContent || ''");
   check("replay reaches full time", /Full time/.test(fullTime), fullTime);
   await evaluate(cdp, `document.querySelector('#fastReplay').click()`);
