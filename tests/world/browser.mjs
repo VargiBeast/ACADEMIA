@@ -129,6 +129,19 @@ try {
     .filter((e) => e.method === "Runtime.exceptionThrown")
     .map((e) => e.params.exceptionDetails?.text || "exception");
   check("no page exceptions during boot", errors.length === 0, errors.join(" | "));
+  const minimapPainted = await evaluate(
+    cdp,
+    `(() => {
+      const canvas = document.querySelector('#minimap');
+      if (!canvas) return false;
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let i = 0; i < data.length; i += 16) {
+        if (data[i] > 40 || data[i + 1] > 80) return true;
+      }
+      return false;
+    })()`,
+  );
+  check("minimap paints campus buildings", minimapPainted === true, String(minimapPainted));
 
   await screenshot(cdp, "stage-01-desktop");
 

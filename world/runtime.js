@@ -731,6 +731,16 @@ export async function createRuntime(THREE, container, options = {}) {
     getSnapshot() {
       return snapshot;
     },
+    getActorPositions() {
+      return [...actors, ...replayActors]
+        .filter((actor) => actor.player?.role !== "STAFF")
+        .map((actor) => ({
+          id: actor.player.id,
+          role: actor.player.role,
+          x: actor.group.position.x,
+          z: actor.group.position.z,
+        }));
+    },
     getTheme() {
       return theme;
     },

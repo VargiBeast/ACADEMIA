@@ -53,6 +53,7 @@ Returned methods:
 | `removeSelected()` / `undoConstruction()` / `redoConstruction()` | Edit the custom layout |
 | `playReplay(replay)` / `pauseReplay()` / `setReplaySpeed(n)` | Drive a GROK 2 match replay |
 | `setReducedMotion(flag)` / `getCampusRoutine()` | Freeze motion, or read the current campus session |
+| `getActorPositions()` | Live player x/z for a minimap or overlay |
 
 If WebGL is missing, `createWorld` returns a fallback object with the same methods.
 

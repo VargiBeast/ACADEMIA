@@ -231,9 +231,17 @@ function drawMinimap() {
     ctx.fillStyle = String(building.type).startsWith("pitch") || building.type === "stadium" ? "#c1f870" : "#d9dde0";
     ctx.fillRect(x - 2, y - 2, 4, 4);
   }
-  (snap.players || []).slice(0, 11).forEach((player, i) => {
+  const live = world.getActorPositions?.() || [];
+  const dots = live.length ? live : (snap.players || []).slice(0, 11).map((player, i) => ({
+    role: player.role,
+    x: -12 + (i % 4) * 8,
+    z: -8 + Math.floor(i / 4) * 7,
+  }));
+  dots.slice(0, 22).forEach((player) => {
+    const x = 70 + (player.x / radius) * 60;
+    const y = 70 + (player.z / radius) * 60;
     ctx.fillStyle = player.role === "GK" ? "#f0c14a" : "#f4f7f2";
-    ctx.fillRect(52 + (i % 4) * 8, 56 + Math.floor(i / 4) * 7, 3, 3);
+    ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
   });
 }
 setInterval(drawMinimap, 500);

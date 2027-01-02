@@ -85,6 +85,14 @@ export function createFallbackWorld(container, options = {}) {
     getSnapshot() {
       return snapshot;
     },
+    getActorPositions() {
+      return (snapshot.players || []).map((player, i) => ({
+        id: player.id,
+        role: player.role,
+        x: -12 + (i % 4) * 8,
+        z: -8 + Math.floor(i / 4) * 7,
+      }));
+    },
   };
 }
 
