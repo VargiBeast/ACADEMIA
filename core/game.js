@@ -206,7 +206,8 @@ export function stats(s) {
       a.fans * 18 +
       s.rep * 10 +
       (s.contract ? 350 : 0) +
-      (s.assets.Penthouse?2000:0)+(s.assets.Takeover ? 3000 : 0),
+      (s.assets.Penthouse ? 2000 : 0) +
+      (s.assets.Takeover ? 3000 : 0),
   );
   return a;
 }
@@ -348,10 +349,39 @@ export function match(s, cup = false) {
     (s.form === "2-2-2" ? 6 : s.form === "3-2-1" ? -6 : 0);
   let home = 0,
     away = 0;
+  const moves = [];
+  for (let p of team) p.appearances = (p.appearances || 0) + 1;
   for (let i = 0; i < 7; i++) {
-    if (team.length && rand(s, 100) < power - opp * 0.45 + attack) home++;
-    if (rand(s, 100) < opp - power * 0.45 + attack * 0.65) away++;
+    let minute = 3 + i * 12 + rand(s, 5),
+      side = rand(s, 2) ? -1 : 1;
+    let scored = team.length > 0 && rand(s, 100) < power - opp * 0.45 + attack;
+    let player = team.length
+      ? pick(
+          s,
+          team.filter((p) => p.role !== "GK").length
+            ? team.filter((p) => p.role !== "GK")
+            : team,
+        )
+      : null;
+    if (scored) {
+      home++;
+      player.goals = (player.goals || 0) + 1;
+    }
+    if (scored || (i === 0 && player))
+      moves.push({ minute, home: true, goal: scored, name: player.name, side });
+    scored = rand(s, 100) < opp - power * 0.45 + attack * 0.65;
+    if (scored) away++;
+    if (scored || i === 4)
+      moves.push({
+        minute: minute + 4,
+        home: false,
+        goal: scored,
+        name: rival,
+        side: -side,
+      });
   }
+  s.lastGame = { moves, rival, home, away };
+
   let win = home > away || (cup && home === away && rand(s, 2) === 1);
   if (win) s.wins++;
   if (cup) {
@@ -383,6 +413,7 @@ export function match(s, cup = false) {
     rival +
     (cup && home === away ? (win ? " · won on pens" : " · lost on pens") : "");
   log(s, report);
+  s.lastGame.report = report;
   s.result = report;
   s.crowdUntil = s.seconds + 35;
   return report;
