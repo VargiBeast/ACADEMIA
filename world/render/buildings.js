@@ -98,7 +98,7 @@ function pitchMesh(THREE, building, textures, pitchKind) {
     }
   }
 
-  if (!dirt) {
+  if (!dirt || pitchKind === "dirt-lined") {
     const flagMat = mat(THREE, "#e23b3b");
     for (const [x, z] of [
       [-length / 2, -width / 2],
@@ -106,9 +106,9 @@ function pitchMesh(THREE, building, textures, pitchKind) {
       [length / 2, -width / 2],
       [length / 2, width / 2],
     ]) {
-      const pole = box(THREE, 0.06, 1.6, 0.06, mat(THREE, "#f4f7f2"), 0.8);
+      const pole = box(THREE, 0.06, dirt ? 1.3 : 1.6, 0.06, mat(THREE, dirt ? "#c4a574" : "#f4f7f2"), dirt ? 0.65 : 0.8);
       pole.position.set(x, 0, z);
-      const flag = box(THREE, 0.5, 0.28, 0.04, flagMat, 1.4);
+      const flag = box(THREE, 0.5, 0.28, 0.04, flagMat, dirt ? 1.15 : 1.4);
       flag.position.set(x + 0.25, 0, z);
       flag.userData.cornerFlag = true;
       group.add(pole, flag);
