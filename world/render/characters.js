@@ -100,6 +100,12 @@ export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }, hour =
   actors.forEach((actor, i) => {
     if (actor.player.role === "STAFF") return;
     const ring = actor.player.role === "GK" ? 0 : 1;
+    if (evening || shelter) {
+      actor.group.position.x = (shelter ? -48 : 46) + (i % 4) * 1.6;
+      actor.group.position.z = (shelter ? -10 : 16) + Math.sin(t * 0.6 + i) * 2;
+      actor.activity = "pass";
+      return;
+    }
     if (actor.player.role === "GK") {
       actor.group.position.x = pitchCenter.x - 28;
       actor.group.position.z = pitchCenter.z + Math.sin(t * 0.8) * 3;
@@ -111,12 +117,6 @@ export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }, hour =
     const radius = (session === "tactics" ? 7 : 10) + (i % 3) * 3;
     const youth = youthCenter && i % 3 === 0;
     const center = youth ? youthCenter : pitchCenter;
-    if (evening || shelter) {
-      actor.group.position.x = (shelter ? -48 : 46) + (i % 4) * 1.6;
-      actor.group.position.z = (shelter ? -10 : 16) + Math.sin(t * 0.6 + i) * 2;
-      actor.activity = "pass";
-      return;
-    }
     actor.group.position.x = center.x + Math.cos(angle) * radius * ring;
     actor.group.position.z = center.z + Math.sin(angle) * radius * 0.7 * ring;
     actor.group.rotation.y = -angle + Math.PI / 2;
