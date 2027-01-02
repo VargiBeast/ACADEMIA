@@ -244,6 +244,9 @@ try {
   await evaluate(cdp, `document.querySelector('#moveBuild').click()`);
   const moved = await evaluate(cdp, "document.querySelector('#placeStatus')?.textContent || ''");
   check("custom move asks for a selected building", /Select a building|Moving/.test(moved), moved);
+  await evaluate(cdp, `document.querySelector('#rotatePlace').click()`);
+  const rotateIdle = await evaluate(cdp, "document.querySelector('#placeStatus')?.textContent || ''");
+  check("rotate asks for a selected building when none is picked", /Select a building/.test(rotateIdle), rotateIdle);
   const catalog = await evaluate(cdp, `[...document.querySelector('#placeType').options].map((o) => o.value).join(',')`);
   check("placement catalog includes indoor arena", /indoorArena/.test(catalog), catalog);
   await evaluate(cdp, `document.querySelector('#startPlace').click()`);

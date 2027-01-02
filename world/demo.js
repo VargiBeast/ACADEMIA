@@ -305,7 +305,24 @@ document.querySelector("#moveBuild").addEventListener("click", () => {
   if (status) status.textContent = started ? "Moving the selected building. Click the campus to confirm." : "Select a building first.";
   log(started ? "Move started" : "Select a building first");
 });
-document.querySelector("#rotatePlace").addEventListener("click", () => world.rotatePlacement?.(90));
+document.querySelector("#rotatePlace").addEventListener("click", () => {
+  const result = world.rotatePlacement?.(90);
+  const status = document.querySelector("#placeStatus");
+  if (result && typeof result === "object") {
+    if (result.ok) {
+      persistLayout();
+      if (status) status.textContent = "Rotated the selected building.";
+      log("Rotated selected building");
+    } else if (status) {
+      status.textContent = result.reasons?.includes("protected")
+        ? "The pitch and stadium stay in place"
+        : "Select a building first.";
+    }
+  } else if (status && result == null) {
+    status.textContent = "Select a building first.";
+    log("Select a building first");
+  }
+});
 document.querySelector("#confirmPlace").addEventListener("click", () => {
   const result = world.confirmPlacement?.();
   const status = document.querySelector("#placeStatus");

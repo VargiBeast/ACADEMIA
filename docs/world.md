@@ -133,7 +133,7 @@ Browser checks should load `/world/demo.html`, switch stages, and exercise camer
 
 - Theme architecture changes walls, roofs, trim and a few signature details such as Japanese eaves or Gulf domes
 - Match replay follows GROK 2 event and shot-map coordinates with both squads on the pitch; later stages use 11-a-side matches
-- Custom placement in the demo supports place, move, rotate, confirm, cancel, remove, undo, redo, export and import; Codex still owns the in-game construction screens
+- Custom placement in the demo supports place, move, rotate, confirm, cancel, remove, undo, redo, export and import; R rotates the ghost or the selected building; Codex still owns the in-game construction screens
 - Later stages split training across the main and youth pitches; replay interpolates between GROK 2 events and shot-map misses rather than a full tracking feed
 - Night-city stages open under evening floodlights in the demo, and large campuses pull the orbit camera back
 - Stadium stages show a pitch-side scoreboard during replay; the demo HUD remains the accessible score readout

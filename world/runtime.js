@@ -400,8 +400,12 @@ export async function createRuntime(THREE, container, options = {}) {
   document.addEventListener("visibilitychange", onVisibility);
   const onKeyPlace = (event) => {
     if (event.key === "r" || event.key === "R") {
-      rotateGhost(placement, 90);
-      refreshGhost();
+      if (placement.active) {
+        rotateGhost(placement, 90);
+        refreshGhost();
+      } else if (construction.selectedId) {
+        api.rotatePlacement(90);
+      }
     }
     if (event.key === "Escape") {
       cancelPlacement(placement);
