@@ -137,9 +137,10 @@ Browser checks should load `/world/demo.html`, switch stages, and exercise camer
 - Later stages split training across the main and youth pitches; replay interpolates between GROK 2 events and shot-map misses rather than a full tracking feed
 - Night-city stages open under evening floodlights in the demo, and large campuses pull the orbit camera back
 - Stadium stages show a pitch-side scoreboard during replay; the demo HUD remains the accessible score readout
-- Snow covers the campus ground, alpine locations keep snowy peaks, city locations add a skyline, morning hours pull a light mist over the campus, and night matches show a star field
-- Demo layouts persist after undo, redo, remove and import; Ctrl/Cmd+Z undoes a custom edit
+- Snow covers the campus ground and roofs, alpine locations keep snowy peaks, city locations add a skyline, morning hours pull a light mist over the campus, and night matches show a star field
+- Demo layouts persist after undo, redo, remove and import; Ctrl/Cmd+Z undoes a custom edit, Delete removes, and Space pauses replay
 - Daytime fair weather adds circling birds; stadium stages add dugouts and a named scoreboard
 - Goalkeepers shelter with the squad in rain, snow and evening recovery
 - Home outfielders wear the campus theme accent as a shared academy kit, with gold reserved for goalkeepers
+- Morning fitness runs sprint lanes, afternoon tactics add heading jumps, and later stadiums show the academy name on the fascia
 - Root campus tab integration remains for Codex
