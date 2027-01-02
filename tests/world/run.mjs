@@ -263,6 +263,13 @@ test("match replay maps GROK 2 shot coordinates onto the pitch", () => {
   });
   assert.notEqual(cards.frames[0].x, 0);
   assert.equal(cards.frames[0].z, -4);
+  const missed = buildReplay({
+    durationMinutes: 70,
+    events: [{ minute: 20, type: "goal", team: "home", x: 88, y: 50 }],
+    shotMap: [{ minute: 12, team: "away", outcome: "missed", x: 18, y: 40, playerId: "a1" }],
+  });
+  assert.equal(missed.frames[0].type, "miss");
+  assert.equal(missed.frames[1].type, "goal");
 });
 
 test("core pitch and stadium buildings cannot be removed", () => {
@@ -315,7 +322,8 @@ const played = await simulateAcademyMatch(live, { seed: 99, teamSize: 7 });
 test("simulateMatch events become a playable 3D replay", () => {
   assert.equal(played.source, "simulation");
   assert.ok(played.result.events.length >= 1);
-  assert.equal(played.replay.frames.length, played.result.events.length);
+  assert.ok(played.replay.frames.length >= played.result.events.length);
+  assert.ok(played.replay.frames.some((frame) => frame.type === "miss" || frame.type === "goal" || frame.type === "save"));
   assert.ok(played.replay.score.home + played.replay.score.away >= 0);
   assert.ok(played.replay.teamSize === 7 || played.replay.teamSize === 11);
 });

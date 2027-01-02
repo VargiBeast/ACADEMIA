@@ -13,7 +13,20 @@ export function pitchFromShot(x = 50, y = 50, team = "home") {
 }
 
 export function buildReplay(matchResult = {}) {
-  const events = Array.isArray(matchResult.events) ? matchResult.events : [];
+  const events = Array.isArray(matchResult.events) ? [...matchResult.events] : [];
+  for (const shot of Array.isArray(matchResult.shotMap) ? matchResult.shotMap : []) {
+    if (shot?.outcome === "missed") {
+      events.push({
+        minute: shot.minute,
+        type: "miss",
+        team: shot.team,
+        playerId: shot.playerId,
+        x: shot.x,
+        y: shot.y,
+      });
+    }
+  }
+  events.sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
   const duration = Math.max(1, Number(matchResult.durationMinutes) || 70);
   const running = { home: 0, away: 0 };
   const frames = events
@@ -70,6 +83,7 @@ export function describeEvent(event) {
     return `${event.minute}' GOAL ${event.playerName || ""}`.trim();
   }
   if (event.type === "save") return `${event.minute}' Save ${event.playerName || ""}`.trim();
+  if (event.type === "miss") return `${event.minute}' Miss ${event.playerName || ""}`.trim();
   if (event.type === "yellow_card") return `${event.minute}' Yellow card ${event.playerName || ""}`.trim();
   if (event.type === "red_card") return `${event.minute}' Red card ${event.playerName || ""}`.trim();
   if (event.type === "substitution") {
