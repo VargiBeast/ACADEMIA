@@ -1,0 +1,507 @@
+import * as T from "../public/three.js";
+import { landscape, building, batch } from "./models.js";
+import { bounds, snap, valid, catalog } from "../core/land.js";
+import { colors } from "../core/game.js";
+const up = new T.Vector3(0, 1, 0),
+  clamp = T.MathUtils.clamp;
+const field = (p) => ["grass", "dirt", "turf"].includes(p.type);
+const solid = (p) =>
+  !field(p) && !["parking", "path", "helipad", "tree"].includes(p.type);
+function distance(p, x, z) {
+  let [l, a, r, b] = bounds(p);
+  return Math.max(l * 2 - x, x - r * 2, a * 2 - z, z - b * 2);
+}
+export function play(canvas, app) {
+  let gl = canvas.getContext("webgl2", { antialias: true });
+  if (!gl) return fallback(canvas, app);
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    context: gl,
+    antialias: true,
+  });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  let perspective = new T.PerspectiveCamera(50, 1, 0.08, 410),
+    ortho = new T.OrthographicCamera(-40, 40, 40, -40, 0.1, 400);
+  const pos = new T.Vector3(4, 0, 15),
+    target = new T.Vector3(),
+    ray = new T.Raycaster();
+  let yaw = 0.34,
+    pitch = 0.255,
+    zoom = 6.65,
+    span = 85,
+    panX = 0,
+    panZ = 0,
+    scene,
+    s,
+    hero,
+    ghost,
+    people,
+    loot,
+    grid,
+    old = 0,
+    time = 0,
+    quality = 1.65,
+    frames = 0,
+    avg = 0,
+    sky,
+    previous,
+    keys = {},
+    drag = new Map();
+  const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  function resize() {
+    let w = innerWidth,
+      h = innerHeight;
+    renderer.setPixelRatio(
+      Math.min(devicePixelRatio, app.low() ? 0.85 : quality),
+    );
+    renderer.setSize(w, h, false);
+    perspective.aspect = w / h;
+    perspective.updateProjectionMatrix();
+    let size = span / 2;
+    Object.assign(ortho, {
+      left: -size * Math.max(1, w / h),
+      right: size * Math.max(1, w / h),
+      top: size * Math.max(1, h / w),
+      bottom: -size * Math.max(1, h / w),
+    });
+    ortho.position.set(panX, 160, panZ);
+    ortho.up.set(0, 0, -1);
+    ortho.lookAt(panX, 0, panZ);
+    ortho.updateProjectionMatrix();
+  }
+  addEventListener("resize", resize);
+  resize();
+  function person(i, coach = false) {
+    let g = new T.Group(),
+      body = new T.Group(),
+      legs = [],
+      arms = [];
+    scene.add(g);
+    g.add(body);
+    let skin = [0xf3b07c, 0x985330, 0xd88855, 0x683826][i % 4],
+      navy = 0x142545,
+      c = coach
+        ? colors[s.assets.Tracksuit]
+        : i % 3
+          ? colors[s.assets.Kit]
+          : 0xff6637;
+    const part = (parent, x, y, z, w, h, d, col, ball = false) => {
+      let o = new T.Mesh(
+        ball
+          ? new T.SphereGeometry(0.5, 14, 10)
+          : new T.CapsuleGeometry(0.5, 1, 4, 10),
+        new T.MeshLambertMaterial({ color: col }),
+      );
+      o.position.set(x, y, z);
+      o.scale.set(w, ball ? h : h / 2, d);
+      parent.add(o);
+      return o;
+    };
+    part(body, 0, 1.19, 0, 0.72, 0.97, 0.48, c);
+    part(body, 0, 1.59, 0, 0.53, 0.2, 0.44, 0xffbc23, true);
+    part(body, 0, 1.96, 0, 0.67, 0.76, 0.65, skin, true);
+    part(body, 0, 2.15, 0.055, 0.704, 0.54, 0.67, 0x38241e, true);
+    for (let j of [-1, 1]) {
+      part(body, 0.318 * j, 1.95, 0, 0.127, 0.18, 0.12, skin, true);
+      part(body, 0.127 * j, 1.99, -0.31, 0.061, 0.091, 0.042, navy, true);
+      let leg = new T.Group();
+      leg.position.set(0.18 * j, 0.88, 0);
+      body.add(leg);
+      legs.push(leg);
+      part(leg, 0, -0.39, 0, 0.256, 0.91, 0.26, navy);
+      part(leg, 0, -0.74, -0.07, 0.29, 0.24, 0.49, 0xf4faff, true);
+      let arm = new T.Group();
+      body.add(arm);
+      arms.push(arm);
+      arm.position.set(0.34 * j, 1.47, 0);
+      arm.rotation.z = j * 0.12;
+      part(arm, 0, -0.24, 0, 0.234, 0.76, 0.25, c);
+      part(arm, 0, -0.55, 0, 0.246, 0.095, 0.26, 0xffbd23, true);
+      part(arm, 0, -0.65, 0, 0.2, 0.24, 0.2, skin, true);
+    }
+    if (coach) {
+      part(body, 0, 2.23, 0, 0.78, 0.5, 0.77, c, true);
+      part(body, 0, 2.153, -0.28, 0.82, 0.08, 0.72, 0xffb600, true);
+      let b = batch(body);
+      b.add(0, 1.49, 0.234, 0.47, 0.028, 0.028, 0xffb51b);
+      b.label("COACH", 0, 1.32, 0.25, 0.53, 0.14, null);
+      b.finish();
+    }
+    let shade = new T.Mesh(
+      new T.CircleGeometry(0.6, 18),
+      new T.MeshBasicMaterial({
+        color: 0x14251c,
+        transparent: true,
+        opacity: 0.29,
+      }),
+    );
+    shade.rotation.x = -Math.PI / 2;
+    shade.position.y = 0.12;
+    g.add(shade);
+    g.scale.setScalar(coach ? 1 : 0.68);
+    g.step = (t, walk) => {
+      for (let n = 0; n < 2; n++) {
+        legs[n].rotation.x = walk * Math.sin(t + n * Math.PI) * 0.74;
+        arms[n].rotation.x = -legs[n].rotation.x * 0.88;
+      }
+      body.position.y = Math.abs(Math.cos(t)) * 0.055 * walk;
+    };
+    return g;
+  }
+  function reset(newSite = false) {
+    if (scene)
+      scene.traverse((o) => {
+        o.shadow?.dispose();
+        if (o.geometry) {
+          o.geometry.dispose();
+          o.dispose?.();
+          for (let m of [o.material].flat()) {
+            m.map?.dispose();
+            m.dispose();
+          }
+        }
+      });
+    s = app.site();
+    if (newSite) {
+      pos.set(4, 0, 15);
+      yaw = 0.34;
+      panX = panZ = 0;
+      span = 85;
+    }
+    scene = new T.Scene();
+    scene.fog = new T.FogExp2(0xa3dcff, 0.0066);
+    sky = new T.Mesh(
+      new T.SphereGeometry(290, 24, 24),
+      new T.ShaderMaterial({
+        side: T.BackSide,
+        vertexShader:
+          "varying float alt; void main(){alt=position.y/290.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+        fragmentShader:
+          "varying float alt;void main(){gl_FragColor=vec4(mix(vec3(.79,.94,1.),vec3(.078,.61,.99),smoothstep(-.05,.4,alt)),1.);}",
+      }),
+    );
+    scene.add(sky);
+    let sun = new T.DirectionalLight(0xffecd2, 2.05);
+    sun.position.set(28, 52, 23);
+    sun.castShadow = !app.low();
+    Object.assign(sun.shadow.camera, {
+      left: -50,
+      right: 50,
+      top: 52,
+      bottom: -52,
+      far: 140,
+    });
+    sun.shadow.mapSize.set(1536, 1536);
+    sun.shadow.normalBias = 0.04;
+    sun.shadow.bias = -0.0003;
+    scene.add(new T.HemisphereLight(0xfffeff, 0xffe6c8, 1.81), sun);
+    landscape(scene, s);
+    for (let p of s.pieces) building(scene, p, s);
+    if (s.pieces.some((p) => solid(p) && distance(p, pos.x, pos.z) < 0.4)) {
+      let i = 0;
+      while (
+        i++ < 1000 &&
+        s.pieces.some((p) => solid(p) && distance(p, pos.x, pos.z) < 0.5)
+      )
+        pos.z += 1;
+    }
+    hero = person(0, true);
+    people = Array.from(
+      { length: Math.min(30, s.squad.length + s.staff.length + 3) },
+      (_, i) => person(i),
+    );
+    let props = batch(scene);
+    for (let i of [-1, 1]) {
+      props.add(i * 17, 4, -10, 0.14, 8, 0.14, 0xeaeef9, "tube");
+      props.add(i * 17 + 1.45, 7, -10, 3, 1.8, 0.12, colors[s.assets.Kit]);
+      props.add(i * 17 + 0.5, 7, -9.92, 0.24, 1.8, 0.06, 0xffc02b);
+    }
+    for (let i = 0; i < 4; i++) {
+      let x = i * 3 - 4;
+      props.add(x, 0.38, 6, 0.58, 0.58, 0.58, 0xfffcee, "ball");
+      props.add(x, 0.43, 6.25, 0.23, 0.23, 0.12, 0x1e3341, "rock");
+    }
+    props.finish();
+    loot = [
+      [-3, 12],
+      [8, 12],
+      [17, 1],
+      [-15, -13],
+      [4, -13],
+    ].map(([x, z], i) => {
+      let g = new T.Group();
+      scene.add(g);
+      g.position.set(x, 0.9, z);
+      let b = batch(g);
+      if (i % 2) {
+        b.add(0, 0, 0, 1.2, 1, 1.2, 0xed2441);
+        b.add(0, 0.4, 0, 1.33, 0.24, 1.33, 0xff5842);
+        for (let j of [1, -1])
+          b.add(j * 0.19, 0.62, 0, 0.54, 0.33, 0.35, 0xffc520, "ball");
+        b.add(0, 0, 0, 0.27, 1.2, 1.37, 0xffc008);
+      } else {
+        b.add(0, 0, 0, 1.15, 0.28, 1.15, 0xffac06, "tube", 0, Math.PI / 2);
+        b.add(0, 0, 0, 0.91, 0.32, 0.91, 0xffde28, "tube", 0, Math.PI / 2);
+        b.label("€", 0, 0, 0.19, 0.67, 0.63, null);
+      }
+      b.finish();
+      return g;
+    });
+    grid = new T.Group();
+    scene.add(grid);
+    for (let key of s.land) {
+      let [x, z] = key.split(",").map(Number),
+        o = new T.GridHelper(64, 32, 0xffffff, 0x254739);
+      o.material.transparent = true;
+      o.material.opacity = 0.44;
+      o.position.set(x * 64, 0.23, z * 64);
+      grid.add(o);
+    }
+    ghost = new T.Mesh(
+      new T.BoxGeometry(),
+      new T.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0.7,
+        depthTest: false,
+      }),
+    );
+    ghost.renderOrder = 999;
+    scene.add(ghost);
+    renderer.shadowMap.needsUpdate = true;
+    resize();
+  }
+  function tick(t) {
+    if (app.building()) return false;
+    let dt = Math.min(0.06, t),
+      x = +!!keys.d - !!keys.a + app.stick.x,
+      z = +!!keys.s - !!keys.w + app.stick.z;
+    let mag = Math.hypot(x, z);
+    if (mag > 0.05) {
+      let d = (dt * 6.8) / Math.max(1, mag);
+      let dx = (Math.cos(yaw) * x + Math.sin(yaw) * z) * d,
+        dz = (Math.cos(yaw) * z - Math.sin(yaw) * x) * d;
+      const free = (x, z) =>
+        !s.pieces.some((p) => solid(p) && distance(p, x, z) < 0.4);
+      if (free(pos.x + dx, pos.z)) pos.x += dx;
+      if (free(pos.x, pos.z + dz)) pos.z += dz;
+      hero.rotation.y = Math.atan2(-dx, -dz);
+    } else hero.rotation.y = yaw;
+    hero.position.copy(pos);
+    hero.step(time * 11, Math.min(1, mag));
+    target.set(pos.x, 1.65, pos.z);
+    let dst = zoom;
+    for (let i = 0.3; i < zoom; i += 0.25) {
+      let x = pos.x + Math.sin(yaw) * i,
+        z = pos.z + Math.cos(yaw) * i;
+      if (s.pieces.some((p) => solid(p) && distance(p, x, z) < 0.32)) {
+        dst = Math.max(0.22, i - 0.27);
+        break;
+      }
+    }
+    let y = 1.65 + pitch * zoom + (zoom - dst) * 0.9;
+    perspective.position.set(
+      pos.x + Math.sin(yaw) * dst,
+      y,
+      pos.z + Math.cos(yaw) * dst,
+    );
+    perspective.lookAt(
+      target.x - Math.sin(yaw) * 2,
+      1.38,
+      target.z - Math.cos(yaw) * 2,
+    );
+    sky.position.copy(perspective.position);
+    loot.forEach((l, i) => {
+      l.visible = !(s.pickups[i] > s.seconds);
+      l.position.y = 1.04 + Math.sin(time * 2 + i) * 0.18;
+      l.rotation.y = time * 1.4;
+      if (
+        l.visible &&
+        Math.hypot(pos.x - l.position.x, pos.z - l.position.z) < 1.3
+      ) {
+        s.pickups[i] = s.seconds + 65;
+        app.collect(i % 2 ? 500 : 150);
+      }
+    });
+  }
+  let pitches = [];
+  function draw(ms) {
+    if (!s || ms - old < (app.low() ? 32 : 14)) return;
+    let dt = (ms - old) / 1000;
+    old = ms;
+    time += Math.min(dt, 0.05);
+    if (dt < 0.15) {
+      avg += dt;
+      if (++frames === 70) {
+        if (avg > 2.1 && quality > 1) {
+          quality -= 0.35;
+          resize();
+        }
+        frames = avg = 0;
+      }
+    }
+    let build = app.building();
+    grid.visible = build;
+    sky.visible = !build;
+    scene.fog.density = build ? 0 : 0.0066;
+    hero.visible = !build;
+    let b = app.pending();
+    ghost.visible = build && !!b;
+    if (ghost.visible) {
+      let [x, z, u, v] = bounds(b);
+      ghost.scale.set((u - x) * 2, 0.35, (v - z) * 2);
+      ghost.position.set(b.x * 2, 0.6, b.z * 2);
+      ghost.material.color.set(
+        valid(s, b, app.selected()) ? 0x1dff80 : 0xff2744,
+      );
+    }
+    tick(dt);
+    let fields = s.pieces.filter(field);
+    people.forEach((o, i) => {
+      let f = fields[i % fields.length],
+        t = (reduced ? 1 : time) * 0.9 + i * 2.5;
+      o.visible = !build;
+      if (!o.visible) return;
+      if (i < s.squad.length && f) {
+        o.position.set(
+          f.x * 2 + Math.sin(t) * 9,
+          0.08,
+          f.z * 2 + Math.sin(i * 32) * 5,
+        );
+        o.rotation.y = Math.cos(t) > 0 ? -1.57 : 1.57;
+      } else {
+        let m = s.staff[i - s.squad.length],
+          p =
+            m &&
+            s.pieces.find(
+              (p) =>
+                p.type ===
+                {
+                  Coach: "dirt",
+                  Medic: "clinic",
+                  Analyst: "analysis",
+                  Groundskeeper: "shed",
+                  Receptionist: "reception",
+                }[m.role],
+            );
+        o.position.set(
+          p ? p.x * 2 + Math.sin(t) * 3 : -18 + (i % 4),
+          0,
+          p ? bounds(p)[3] * 2 + 1 : 14 * Math.sin(t * 0.32),
+        );
+        o.rotation.y = Math.cos(t * 0.32) > 0 ? Math.PI : 0;
+      }
+      o.step(t * 9, reduced ? 0 : 1);
+    });
+    renderer.render(scene, build ? ortho : perspective);
+  }
+  const map = { arrowup: "w", arrowleft: "a", arrowdown: "s", arrowright: "d" };
+  function key(e) {
+    if (e.target.matches("input,select,textarea")) return;
+    let k = e.key.toLowerCase();
+    keys[map[k] || k] = e.type === "keydown";
+  }
+  addEventListener("keydown", key);
+  addEventListener("keyup", key);
+  addEventListener("blur", () => (keys = {}));
+  function scale(d) {
+    if (app.building()) {
+      span = clamp(span * d, 24, 300);
+      resize();
+    } else zoom = clamp(zoom * d, 3.6, 15);
+  }
+  function gap() {
+    let [a, b] = drag.values();
+    return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  }
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    drag.set(e.pointerId, { x: e.clientX, y: e.clientY, m: 0 });
+  };
+  canvas.onpointermove = (e) => {
+    let p = drag.get(e.pointerId);
+    if (!p) return;
+    let d = gap(),
+      dx = e.clientX - p.x,
+      dy = e.clientY - p.y;
+    p.x += dx;
+    p.y += dy;
+    p.m += Math.abs(dx) + Math.abs(dy);
+    if (d) {
+      scale(d / Math.max(1, gap()));
+      for (let p of drag.values()) p.m = 100;
+    } else if (app.building()) {
+      let k = span / Math.min(innerWidth, innerHeight);
+      panX -= dx * k;
+      panZ -= dy * k;
+      resize();
+    } else {
+      yaw -= dx * 0.006;
+      pitch = clamp(pitch + dy * 0.005, 0.08, 1.65);
+    }
+  };
+  canvas.onpointerup = (e) => {
+    let p = drag.get(e.pointerId);
+    drag.delete(e.pointerId);
+    if (p?.m < 7 && app.building()) {
+      let v = new T.Vector3(
+        (e.clientX / innerWidth) * 2 - 1,
+        1 - (e.clientY / innerHeight) * 2,
+        0,
+      ).unproject(ortho);
+      app.click(v.x / 2, v.z / 2);
+    }
+  };
+  canvas.onpointercancel = (e) => drag.delete(e.pointerId);
+  canvas.onwheel = (e) => scale(Math.exp(e.deltaY * 0.001));
+  reset(true);
+  renderer.setAnimationLoop(draw);
+  return {
+    reset,
+    scale,
+    near: () => s.pieces.some((p) => field(p) && distance(p, pos.x, pos.z) < 3),
+    center: () => [panX / 2, panZ / 2],
+  };
+}
+function fallback(canvas, app) {
+  const ctx = canvas.getContext("2d");
+  function paint() {
+    let size = Math.min(innerWidth, innerHeight) / 36;
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    ctx.translate(innerWidth / 2, innerHeight / 2);
+    ctx.scale(size, size);
+    let b = app.pending();
+    for (let p of [...app.site().pieces, b].filter(Boolean)) {
+      let [x, z, u, v] = bounds(p);
+      ctx.fillStyle =
+        p === b
+          ? valid(app.site(), p, app.selected())
+            ? "lime"
+            : "red"
+          : field(p)
+            ? "peru"
+            : "navy";
+      ctx.fillRect(x, z, u - x, v - z);
+      ctx.fillStyle = "white";
+      ctx.font = ".8px sans-serif";
+      ctx.fillText(p.type, x + 0.15, z + 1);
+    }
+  }
+  setInterval(paint, 300);
+  canvas.onclick = (e) => {
+    let size = Math.min(innerWidth, innerHeight) / 36;
+    app.click(
+      (e.clientX - innerWidth / 2) / size,
+      (e.clientY - innerHeight / 2) / size,
+    );
+  };
+  return {
+    reset: paint,
+    near: () => false,
+    center: () => [0, 0],
+    scale() {},
+    flat: true,
+  };
+}
