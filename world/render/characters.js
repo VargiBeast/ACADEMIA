@@ -121,7 +121,15 @@ export function placeDrill(actors, ball, t, pitchCenter = { x: 0, z: 0 }, hour =
       actor.activity = "keeper";
       return;
     }
-    const angle = (i / Math.max(1, n)) * Math.PI * 2 + t * (session === "fitness" ? 0.42 : 0.25);
+    if (session === "fitness") {
+      const lane = (i % 4) - 1.5;
+      actor.group.position.x = pitchCenter.x - 22 + ((t * 6 + i * 3) % 44);
+      actor.group.position.z = pitchCenter.z + lane * 5;
+      actor.group.rotation.y = Math.PI / 2;
+      actor.activity = "pass";
+      return;
+    }
+    const angle = (i / Math.max(1, n)) * Math.PI * 2 + t * 0.25;
     const radius = (session === "tactics" ? 7 : 10) + (i % 3) * 3;
     const youth = youthCenter && i % 3 === 0;
     const center = youth ? youthCenter : pitchCenter;
