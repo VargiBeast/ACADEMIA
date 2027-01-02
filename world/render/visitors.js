@@ -1,4 +1,4 @@
-export function createVisitors(THREE, stage, hour = 16) {
+export function createVisitors(THREE, stage, hour = 16, weather = "clear") {
   const group = new THREE.Group();
   group.name = "visitors";
   const people = [];
@@ -18,6 +18,14 @@ export function createVisitors(THREE, stage, hour = 16) {
     );
     head.position.y = 1.38;
     person.add(body, head);
+    if (weather === "rain" || weather === "snow") {
+      const umbrella = new THREE.Mesh(
+        new THREE.ConeGeometry(0.55, 0.22, 8),
+        new THREE.MeshStandardMaterial({ color: i % 2 ? "#1d4e89" : "#c44536", roughness: 0.5 }),
+      );
+      umbrella.position.y = 1.64;
+      person.add(umbrella);
+    }
     group.add(person);
     people.push({
       mesh: person,

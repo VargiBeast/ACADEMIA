@@ -260,14 +260,20 @@ export async function createRuntime(THREE, container, options = {}) {
     const crowdCap = qualityInfo.resolved === "low" ? 48 : qualityInfo.resolved === "medium" ? 180 : 320;
     crowd = createCrowd(
       THREE,
-      stage.id >= 14 ? Math.min(crowdCap, 96 + stage.activity * 4) : stage.id >= 7 ? Math.min(36, crowdCap) : 0,
+      stage.id >= 18
+        ? Math.min(crowdCap, 160 + stage.activity * 6)
+        : stage.id >= 14
+          ? Math.min(crowdCap, 110 + stage.activity * 5)
+          : stage.id >= 7
+            ? Math.min(48, crowdCap)
+            : 0,
       night,
       look.accent,
       stage.id >= 18,
     );
     vehicles = createVehicles(THREE, stage.id);
     scene.remove(visitors.group);
-    visitors = createVisitors(THREE, stage.id, hour);
+    visitors = createVisitors(THREE, stage.id, hour, weatherName);
     scene.add(crowd.group, vehicles.group, visitors.group);
     snapshot.staff.slice(0, 5).forEach((member, i) => {
       const actor = createFootballer(
