@@ -181,11 +181,11 @@ export function createScoreboard(THREE) {
   };
 }
 
-export function createDugouts(THREE) {
+export function createDugouts(THREE, accent = "#c1f870") {
   const group = new THREE.Group();
   group.name = "dugouts";
   const mat = new THREE.MeshStandardMaterial({ color: "#2a3338", roughness: 0.55 });
-  const seat = new THREE.MeshStandardMaterial({ color: "#c1f870", roughness: 0.6 });
+  const seat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.6 });
   for (const z of [-26, 26]) {
     const bench = new THREE.Mesh(new THREE.BoxGeometry(10, 1.1, 1.6), mat);
     bench.position.set(0, 0.55, z);

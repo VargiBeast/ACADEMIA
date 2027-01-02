@@ -128,7 +128,7 @@ export async function createRuntime(THREE, container, options = {}) {
   let visitors = createVisitors(THREE, 1);
   const trainingProps = createTrainingProps(THREE);
   const scoreboard = createScoreboard(THREE);
-  const dugouts = createDugouts(THREE);
+  let dugouts = createDugouts(THREE, look.accent);
   const birds = createBirds(THREE, qualityInfo.resolved === "low" ? 3 : 8);
   let landmarks = createThemeLandmarks(THREE, look, 1);
   scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group, landmarks.group, scoreboard.group, dugouts.group, birds.group);
@@ -248,7 +248,11 @@ export async function createRuntime(THREE, container, options = {}) {
     lighting.setHour(hour, stage.id >= 6, weatherName);
     weather.setWeather(weatherName);
     trainingProps.setRoutine(campusRoutine(hour));
+    scene.remove(dugouts.group);
+    dugouts.dispose?.();
+    dugouts = createDugouts(THREE, look.accent);
     dugouts.setVisible(stage.id >= 14);
+    scene.add(dugouts.group);
     scene.remove(landmarks.group);
     landmarks = createThemeLandmarks(THREE, look, stage.id);
     scene.add(landmarks.group);
