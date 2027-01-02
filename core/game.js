@@ -148,6 +148,7 @@ export const fresh = (...a) => ({
   low: false,
 });
 export function log(s, text) {
+  s.read = false;
   s.news.unshift("S" + s.season + " W" + s.week + " · " + text);
   s.news.length = Math.min(s.news.length, 45);
 }
@@ -183,7 +184,7 @@ export function stats(s) {
     ];
     a[k] = (a[k] || 0) + m.ability / 35;
   }
-  a.capacity = 12 + a.capacity * 8;
+  a.capacity = 12 + (s.places || 0) + a.capacity * 8;
   a.eff = Math.min(
     200,
     Math.floor(60 + a.train * 7 + a.health * 3 + (s.assets.Equipment ? 10 : 0)),
@@ -307,6 +308,24 @@ function graduate(s, p) {
   log(s, p.name + " graduated at " + p.skill + " ability.");
   s.rep++;
 }
+function clubs(s) {
+  return (s.table ??= [s.city, "Harbour", "United", "Athletic"].map(
+    (name, id) => ({ id, name, pts: 0, gd: 0 }),
+  ));
+}
+export function standings(s) {
+  return [...clubs(s)].sort(
+    (a, b) => b.pts - a.pts || b.gd - a.gd || a.id - b.id,
+  );
+}
+function score(a, b, h, v) {
+  a.gd += h - v;
+  b.gd += v - h;
+  if (h === v) {
+    a.pts++;
+    b.pts++;
+  } else (h > v ? a : b).pts += 3;
+}
 export function match(s, cup = false) {
   let team = s.squad
     .filter((p) => !p.loan)
@@ -321,6 +340,8 @@ export function match(s, cup = false) {
     "Sporting",
     "Dynamo",
   ]);
+  let rivalIndex = ((s.week - 1) % 3) + 1;
+  if (!cup) rival = clubs(s)[rivalIndex].name;
   let opp = 32 + 9 * (4 - s.division) + rand(s, 18);
   const attack =
     (s.style === "Attack" ? 10 : s.style === "Defend" ? -9 : 0) +
@@ -342,7 +363,13 @@ export function match(s, cup = false) {
       s.rep += 5;
       log(s, "Cup winners! €5,000 prize.");
     }
-  } else s.points += win ? 3 : home === away ? 1 : 0;
+  } else {
+    const teams = clubs(s),
+      [a, b] = teams.filter((t) => t.id && t.id !== rivalIndex);
+    score(teams[0], teams[rivalIndex], home, away);
+    score(a, b, rand(s, 5), rand(s, 5));
+    s.points = teams[0].pts;
+  }
   s.cash += (win ? 550 : 120) + Math.round(stats(s).gate * 130);
   let report =
     (cup ? "Cup" : "League") +
@@ -362,14 +389,25 @@ export function match(s, cup = false) {
 }
 function season(s) {
   let old = s.division;
-  if (s.points >= 22) {
+  let rank = standings(s).findIndex((t) => !t.id) + 1;
+  s.table = null;
+  if (rank === 1) {
     s.division = Math.max(1, old - 1);
     s.trophies++;
     s.rep += 4;
     s.cash += 2200;
-  } else if (s.points < 10) s.division = Math.min(4, old + 1);
+  } else if (rank === 4) s.division = Math.min(4, old + 1);
   s.history.unshift(
-    "Year " + s.season + " · D" + old + " · " + s.points + " pts · €" + s.cash,
+    "Year " +
+      s.season +
+      " · #" +
+      rank +
+      " · D" +
+      old +
+      " · " +
+      s.points +
+      " pts · €" +
+      s.cash,
   );
   s.history.length = Math.min(s.history.length, 400);
   s.week = 1;
@@ -432,16 +470,21 @@ export function week(s) {
     }
   s.missions = s.missions.filter((m) => m.weeks);
   s.offers = [];
+  let risk = s.squad.find((q) => q.id === s.demand && !q.bonus && !q.loan);
+  if (
+    risk &&
+    risk.trait !== "Loyal" &&
+    rand(s, 100) < (risk.trait === "Ambitious" ? 85 : 35)
+  ) {
+    log(s, "Rivals signed " + risk.name + " on a free.");
+    graduate(s, risk);
+  }
   let p = pick(
     s,
     s.squad.filter((p) => !p.loan),
   );
   if (p) {
     s.offers.push({ id: p.id, fee: Math.round(value(p) * 1.4) });
-    if (s.demand === p.id && !p.bonus && p.trait !== "Loyal") {
-      log(s, "Rivals signed " + p.name + " on a free.");
-      graduate(s, p);
-    }
   }
   s.demand = 0;
   if (p && s.squad.includes(p) && !p.bonus && rand(s, 4) === 0) {
@@ -467,6 +510,7 @@ export function week(s) {
       "Emergency relief. Lost reputation and released the newest employee if present.",
     );
   }
+  invite(s);
   s.undo = null;
   return result;
 }
@@ -503,6 +547,132 @@ export function openSite(g, city, country, climate) {
           : 15000;
   if (!city || !country || !pay(s, cost)) return false;
   g.sites.push(site(rand(s, 1e9), city, country, climate, 3500, s.difficulty));
+  for (let q of g.sites) q.network = true;
   g.active = g.sites.length - 1;
+  return true;
+}
+
+// Optional opportunities expire after three fixtures. No required objectives.
+const opportunities = [
+  [
+    "Street football night",
+    "A local organiser needs your pitch this Friday.",
+    "Take the €600 rental",
+    "Host free trials · +2 rep and one applicant",
+  ],
+  [
+    "Boot sponsor",
+    "A supplier offers a deal for your youth teams.",
+    "Sell the naming rights · €950, −1 rep",
+    "Reserve the boots for players · 5 extra drills",
+  ],
+  [
+    "Alumni foundation",
+    "Your graduates want to support the next generation.",
+    "Fund a scholarship · −€600, +1 permanent place",
+    "Invite a former player to coach for a wage",
+  ],
+  [
+    "Television rights",
+    "A broadcaster wants access to your stands.",
+    "Sell a package · €1,800",
+    "Keep cheap seats · +4 rep",
+  ],
+  [
+    "Exchange programme",
+    "Your other academies propose a player exchange.",
+    "Invite a new prospect",
+    "Run joint training · +8 drills",
+  ],
+  [
+    "Cup parade",
+    "The city is ready to celebrate your trophies.",
+    "Sell merchandise · €1,500",
+    "Pay for a parade · −€400, +5 rep",
+  ],
+  [
+    "Outdoor classrooms",
+    "A teacher offers to run summer classes at the academy.",
+    "Pay €500 for 9 drills",
+    "Rent the classroom · €700",
+  ],
+];
+export function invitation(s) {
+  return opportunities[s.invite];
+}
+function invite(s) {
+  if (s.week % 3 !== 2) return;
+  let options = [0, 1];
+  if (s.alumni.some((p) => s.season - p.year >= 15)) options.push(2);
+  if (stats(s).gate) options.push(3);
+  if (s.network) options.push(4);
+  if (s.trophies) options.push(5);
+  if (s.pieces.some((p) => p.type === "school")) options.push(6);
+  s.invite = pick(
+    s,
+    options.filter((id) => id !== s.invite),
+  );
+  log(s, invitation(s)[0] + " · Offer open for three weeks.");
+}
+export function respond(s, option) {
+  const details = invitation(s);
+  if (!details || ![0, 1].includes(option)) return false;
+  switch (s.invite) {
+    case 0:
+      if (!option) s.cash += 600;
+      else {
+        s.rep += 2;
+        s.targets.push(player(s));
+      }
+      break;
+    case 1:
+      if (!option) {
+        s.rep = Math.max(1, s.rep - 1);
+        s.cash += 950;
+      } else train(s, 5);
+      break;
+    case 2:
+      if (!option) {
+        if (!pay(s, 600)) return false;
+        s.places = (s.places || 0) + 1;
+      } else {
+        let p = s.alumni.find(
+          (p) =>
+            s.season - p.year >= 15 && !s.staff.some((m) => m.name === p.name),
+        );
+        if (!p) return false;
+        s.staff.push({
+          role: "Coach",
+          fee: 0,
+          name: p.name,
+          ability: p.skill,
+          wage: p.skill,
+        });
+      }
+      break;
+    case 3:
+      if (option) s.rep += 4;
+      else s.cash += 1800;
+      break;
+    case 4:
+      if (option) train(s, 8);
+      else s.targets.push(player(s, (s.climate + 1) % 4));
+      break;
+    case 5:
+      if (!option) s.cash += 1500;
+      else {
+        if (!pay(s, 400)) return false;
+        s.rep += 5;
+      }
+      break;
+    case 6:
+      if (!option) {
+        if (!pay(s, 500)) return false;
+        train(s, 9);
+      } else s.cash += 700;
+      break;
+  }
+  log(s, details[0] + " · " + details[option + 2]);
+  delete s.invite;
   return true;
 }

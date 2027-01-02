@@ -27,7 +27,9 @@ export function play(canvas, app) {
   const pos = new T.Vector3(4, 0, 15),
     target = new T.Vector3(),
     ray = new T.Raycaster();
-  let yaw = 0.34,
+  let angle = 0.42,
+    tilt = 0.63,
+    yaw = 0.34,
     pitch = 0.255,
     zoom = 6.65,
     span = 85,
@@ -46,7 +48,9 @@ export function play(canvas, app) {
     frames = 0,
     avg = 0,
     sky,
-    previous,
+    crowd,
+    actors,
+    blocks,
     keys = {},
     drag = new Map();
   const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -58,6 +62,7 @@ export function play(canvas, app) {
     );
     renderer.setSize(w, h, false);
     perspective.aspect = w / h;
+    perspective.fov = w < h ? 69 : 50;
     perspective.updateProjectionMatrix();
     let size = span / 2;
     Object.assign(ortho, {
@@ -129,6 +134,12 @@ export function play(canvas, app) {
       b.label("COACH", 0, 1.32, 0.25, 0.53, 0.14, null);
       b.finish();
     }
+    if (coach) {
+      part(body, 0, 2.47, 0, 0.11, 0.065, 0.11, 0xffad08, true);
+      part(body, 0, 2.19, 0.379, 0.24, 0.06, 0.028, 0xffba11, true);
+      for (let j of [-1, 1])
+        part(body, 0.31 * j, 1.47, 0.17, 0.062, 0.24, 0.055, 0xffe6ac);
+    }
     let shade = new T.Mesh(
       new T.CircleGeometry(0.6, 18),
       new T.MeshBasicMaterial({
@@ -197,33 +208,89 @@ export function play(canvas, app) {
     sun.shadow.normalBias = 0.04;
     sun.shadow.bias = -0.0003;
     scene.add(new T.HemisphereLight(0xfffeff, 0xffe6c8, 1.81), sun);
-    landscape(scene, s);
+    blocks = landscape(scene, s);
+    for (let p of s.pieces)
+      if (solid(p) || p.type === "tree")
+        blocks.push(bounds(p).map((x) => x * 2));
+    scene.background = new T.Color(0x84b5ca);
     for (let p of s.pieces) building(scene, p, s);
-    if (s.pieces.some((p) => solid(p) && distance(p, pos.x, pos.z) < 0.4)) {
+    if (blocked(pos.x, pos.z, 0.4)) {
       let i = 0;
-      while (
-        i++ < 1000 &&
-        s.pieces.some((p) => solid(p) && distance(p, pos.x, pos.z) < 0.5)
-      )
-        pos.z += 1;
+      while (i++ < 1000 && blocked(pos.x, pos.z, 0.5)) pos.z += 1;
     }
     hero = person(0, true);
     people = Array.from(
       { length: Math.min(30, s.squad.length + s.staff.length + 3) },
       (_, i) => person(i),
     );
+    // Animate articulated skeletons offscreen and draw their parts in three batches.
+    actors = [];
+    for (let g of people) {
+      g.visible = false;
+      g.traverse((o) => {
+        if (!o.geometry) return;
+        let entry = actors.find((e) => e.type === o.geometry.type);
+        if (!entry) {
+          entry = { type: o.geometry.type, parts: [] };
+          actors.push(entry);
+        }
+        entry.parts.push([g, o]);
+      });
+    }
+    for (let e of actors) {
+      const src = e.parts[0][1];
+      e.mesh = new T.InstancedMesh(
+        src.geometry,
+        src.material.transparent ? src.material : new T.MeshLambertMaterial(),
+        e.parts.length,
+      );
+      e.mesh.frustumCulled = false;
+      e.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      if (!src.material.transparent)
+        e.parts.forEach(([, part], i) =>
+          e.mesh.setColorAt(i, part.material.color),
+        );
+      scene.add(e.mesh);
+    }
+    crowd = new T.Group();
+    scene.add(crowd);
+    let fans = batch(crowd);
+    let stadium = s.pieces.find(
+      (p) => p.type === "stadium" || p.type === "complex",
+    );
+    let ground = stadium || s.pieces.find(field);
+    if (ground) {
+      crowd.position.set(ground.x * 2, 0, ground.z * 2);
+      crowd.rotation.y = (ground.r * Math.PI) / 2;
+      for (let i = 0; i < (stadium ? 150 : 28); i++) {
+        let x = (i % 25) - 12,
+          z = stadium ? -9 - Math.floor(i / 25) * 0.67 : -10.6,
+          y = stadium ? 1.2 + Math.floor(i / 25) * 0.48 : 0.62;
+        fans.add(x, y, z, 0.57, 0.85, 0.47, colors[i % 6], "tube");
+        fans.add(x, y + 0.63, z, 0.48, 0.51, 0.48, 0xbd7955, "ball");
+      }
+    }
+    fans.finish();
     let props = batch(scene);
-    for (let i of [-1, 1]) {
-      props.add(i * 17, 4, -10, 0.14, 8, 0.14, 0xeaeef9, "tube");
-      props.add(i * 17 + 1.45, 7, -10, 3, 1.8, 0.12, colors[s.assets.Kit]);
-      props.add(i * 17 + 0.5, 7, -9.92, 0.24, 1.8, 0.06, 0xffc02b);
+    let original = s.pieces.find(field);
+    if (original) {
+      let group = new T.Group();
+      group.position.set(original.x * 2, 0, original.z * 2);
+      group.rotation.y = (original.r * Math.PI) / 2;
+      scene.add(group);
+      props = batch(group);
+      for (let i of [-1, 1]) {
+        props.add(i * 17, 4, -10, 0.14, 8, 0.14, 0xeaeef9, "tube");
+        props.add(i * 17 + 1.45, 7, -10, 3, 1.8, 0.12, colors[s.assets.Kit]);
+        props.add(i * 17 + 0.5, 7, -9.92, 0.24, 1.8, 0.06, 0xffc02b);
+      }
+      for (let i = 0; i < 4; i++) {
+        let x = i * 3 - 4;
+        props.add(x, 0.38, 6, 0.58, 0.58, 0.58, 0xfffcee, "ball");
+        props.add(x, 0.43, 6.25, 0.23, 0.23, 0.12, 0x1e3341, "rock");
+      }
+      props.finish();
     }
-    for (let i = 0; i < 4; i++) {
-      let x = i * 3 - 4;
-      props.add(x, 0.38, 6, 0.58, 0.58, 0.58, 0xfffcee, "ball");
-      props.add(x, 0.43, 6.25, 0.23, 0.23, 0.12, 0x1e3341, "rock");
-    }
-    props.finish();
     loot = [
       [-3, 12],
       [8, 12],
@@ -233,6 +300,7 @@ export function play(canvas, app) {
     ].map(([x, z], i) => {
       let g = new T.Group();
       scene.add(g);
+      while (blocked(x, z, 1) && z < 310) z++;
       g.position.set(x, 0.9, z);
       let b = batch(g);
       if (i % 2) {
@@ -272,6 +340,12 @@ export function play(canvas, app) {
     renderer.shadowMap.needsUpdate = true;
     resize();
   }
+  function blocked(x, z, r) {
+    if (Math.abs(x) > 310 || Math.abs(z) > 310) return true;
+    for (let [l, a, u, b] of blocks)
+      if (x > l - r && x < u + r && z > a - r && z < b + r) return true;
+    return false;
+  }
   function tick(t) {
     if (app.building()) return false;
     let dt = Math.min(0.06, t),
@@ -282,8 +356,7 @@ export function play(canvas, app) {
       let d = (dt * 6.8) / Math.max(1, mag);
       let dx = (Math.cos(yaw) * x + Math.sin(yaw) * z) * d,
         dz = (Math.cos(yaw) * z - Math.sin(yaw) * x) * d;
-      const free = (x, z) =>
-        !s.pieces.some((p) => solid(p) && distance(p, x, z) < 0.4);
+      const free = (x, z) => !blocked(x, z, 0.4);
       if (free(pos.x + dx, pos.z)) pos.x += dx;
       if (free(pos.x, pos.z + dz)) pos.z += dz;
       hero.rotation.y = Math.atan2(-dx, -dz);
@@ -295,7 +368,7 @@ export function play(canvas, app) {
     for (let i = 0.3; i < zoom; i += 0.25) {
       let x = pos.x + Math.sin(yaw) * i,
         z = pos.z + Math.cos(yaw) * i;
-      if (s.pieces.some((p) => solid(p) && distance(p, x, z) < 0.32)) {
+      if (blocked(x, z, 0.32)) {
         dst = Math.max(0.22, i - 0.27);
         break;
       }
@@ -315,7 +388,7 @@ export function play(canvas, app) {
     loot.forEach((l, i) => {
       l.visible = !(s.pickups[i] > s.seconds);
       l.position.y = 1.04 + Math.sin(time * 2 + i) * 0.18;
-      l.rotation.y = time * 1.4;
+      l.rotation.y = Math.sin(time) * 0.55;
       if (
         l.visible &&
         Math.hypot(pos.x - l.position.x, pos.z - l.position.z) < 1.3
@@ -325,7 +398,8 @@ export function play(canvas, app) {
       }
     });
   }
-  let pitches = [];
+
+  const hide = new T.Matrix4().makeTranslation(0, -400, 0);
   function draw(ms) {
     if (!s || ms - old < (app.low() ? 32 : 14)) return;
     let dt = (ms - old) / 1000;
@@ -342,7 +416,20 @@ export function play(canvas, app) {
       }
     }
     let build = app.building();
-    grid.visible = build;
+    grid.visible = build && !app.orbit();
+    if (build && app.orbit()) {
+      ortho.up.set(0, 1, 0);
+      ortho.position.set(
+        panX + 140 * Math.sin(angle) * Math.cos(tilt),
+        140 * Math.sin(tilt),
+        panZ + 140 * Math.cos(angle) * Math.cos(tilt),
+      );
+      ortho.lookAt(panX, 3, panZ);
+    } else if (build) {
+      ortho.position.set(panX, 160, panZ);
+      ortho.up.set(0, 0, -1);
+      ortho.lookAt(panX, 0, panZ);
+    }
     sky.visible = !build;
     scene.fog.density = build ? 0 : 0.0066;
     hero.visible = !build;
@@ -361,8 +448,8 @@ export function play(canvas, app) {
     people.forEach((o, i) => {
       let f = fields[i % fields.length],
         t = (reduced ? 1 : time) * 0.9 + i * 2.5;
-      o.visible = !build;
-      if (!o.visible) return;
+      o.active = !build;
+      if (build) return;
       if (i < s.squad.length && f) {
         o.position.set(
           f.x * 2 + Math.sin(t) * 9,
@@ -370,6 +457,12 @@ export function play(canvas, app) {
           f.z * 2 + Math.sin(i * 32) * 5,
         );
         o.rotation.y = Math.cos(t) > 0 ? -1.57 : 1.57;
+        if (f.r % 2) {
+          let dx = o.position.x - f.x * 2;
+          o.position.x = f.x * 2 + Math.sin(i * 32) * 5;
+          o.position.z = f.z * 2 + dx;
+          o.rotation.y += Math.PI / 2;
+        }
       } else {
         let m = s.staff[i - s.squad.length],
           p =
@@ -390,10 +483,27 @@ export function play(canvas, app) {
           0,
           p ? bounds(p)[3] * 2 + 1 : 14 * Math.sin(t * 0.32),
         );
+        if (m?.role === "Scout" && s.missions.length)
+          o.position.z = 25 + Math.sin(t * 0.26) * 14;
+        if (m?.role === "Coach" && f)
+          o.position.set(f.x * 2 + Math.sin(t) * 3, 0, f.z * 2 + 7);
         o.rotation.y = Math.cos(t * 0.32) > 0 ? Math.PI : 0;
       }
-      o.step(t * 9, reduced ? 0 : 1);
+      o.active = o.position.distanceToSquared(pos) < (app.low() ? 950 : 3600);
+      if (o.active) {
+        o.step(t * 9, reduced ? 0 : 1);
+        o.updateMatrixWorld(true);
+      }
     });
+    for (let { mesh, parts } of actors) {
+      mesh.visible = !build;
+      if (build) continue;
+      parts.forEach(([actor, part], i) =>
+        mesh.setMatrixAt(i, actor.active ? part.matrixWorld : hide),
+      );
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    crowd.visible = s.crowdUntil > s.seconds;
     renderer.render(scene, build ? ortho : perspective);
   }
   const map = { arrowup: "w", arrowleft: "a", arrowdown: "s", arrowright: "d" };
@@ -431,6 +541,9 @@ export function play(canvas, app) {
     if (d) {
       scale(d / Math.max(1, gap()));
       for (let p of drag.values()) p.m = 100;
+    } else if (app.building() && app.orbit()) {
+      angle -= dx * 0.006;
+      tilt = clamp(tilt + dy * 0.006, 0.23, 1.43);
     } else if (app.building()) {
       let k = span / Math.min(innerWidth, innerHeight);
       panX -= dx * k;
@@ -444,7 +557,7 @@ export function play(canvas, app) {
   canvas.onpointerup = (e) => {
     let p = drag.get(e.pointerId);
     drag.delete(e.pointerId);
-    if (p?.m < 7 && app.building()) {
+    if (p?.m < 7 && app.building() && !app.orbit()) {
       let v = new T.Vector3(
         (e.clientX / innerWidth) * 2 - 1,
         1 - (e.clientY / innerHeight) * 2,
@@ -460,7 +573,14 @@ export function play(canvas, app) {
   return {
     reset,
     scale,
-    near: () => s.pieces.some((p) => field(p) && distance(p, pos.x, pos.z) < 3),
+    near: () =>
+      !app.building() &&
+      s.pieces.some((p) => field(p) && distance(p, pos.x, pos.z) < 3),
+    home() {
+      panX = panZ = 0;
+      span = 85;
+      resize();
+    },
     center: () => [panX / 2, panZ / 2],
   };
 }

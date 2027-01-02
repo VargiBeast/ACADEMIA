@@ -1,5 +1,5 @@
 import * as T from "../public/three.js";
-import { catalog } from "../core/land.js";
+import { catalog, bounds } from "../core/land.js";
 import { colors } from "../core/game.js";
 const shape = {
   box: new T.BoxGeometry(),
@@ -107,6 +107,17 @@ export function landscape(scene, s) {
   const { add, finish } = batch(scene);
   let seed = 119,
     r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let obstacles = [];
+  let clear = (x, z, r) =>
+    !s.pieces.some((p) => {
+      let [l, a, u, b] = bounds(p);
+      return x > l * 2 - r && x < u * 2 + r && z > a * 2 - r && z < b * 2 + r;
+    });
+  function grove(x, z, h, palm = false) {
+    if (!clear(x, z, 2)) return;
+    tree(add, x, z, h, palm);
+    obstacles.push([x - 1, z - 1, x + 1, z + 1]);
+  }
   let dry = s.climate === 2;
   add(0, -0.5, 0, 640, 0.9, 640, dry ? 0xe6ac58 : 0x7bc335);
   for (let key of s.land) {
@@ -153,9 +164,9 @@ export function landscape(scene, s) {
   }
   for (let i = -30; i < 31; i += 5) {
     if (Math.abs(i) < 9) continue;
-    tree(add, i, -30, 6 + r() * 6, s.climate === 1);
-    tree(add, 30, i, 5 + r() * 5);
-    tree(add, -30, i, 5 + r() * 6);
+    grove(i, -30, 6 + r() * 6, s.climate === 1);
+    grove(30, i, 5 + r() * 5);
+    grove(-30, i, 5 + r() * 6);
   }
   for (let j of [-1, 1]) {
     add(0, -0.04, j * 40, 256, 0.02, 7, 0x425671);
@@ -169,6 +180,7 @@ export function landscape(scene, s) {
         x = i,
         z = 64 * j;
       if (s.land.includes([Math.floor((x + 32) / 64), j].join(","))) continue;
+      obstacles.push([x - 5, z - 5, x + 5, z + 5]);
       add(
         x,
         h / 2,
@@ -183,6 +195,7 @@ export function landscape(scene, s) {
     }
   }
   for (let i = -30; i <= 30; i += 3) {
+    if (!clear(i, -27, 3)) continue;
     add(i, 0.88, -27, 0.17, 1.8, 0.17, wood);
     if (i < 30)
       for (let y of [0.6, 1.4]) add(i + 1.5, y, -27, 3, 0.16, 0.1, 0xc8814c);
@@ -203,6 +216,7 @@ export function landscape(scene, s) {
     );
   }
   finish();
+  return obstacles;
 }
 function field(add, w, d, dirt, y = 0) {
   for (let i = 0; i < 12; i++)
@@ -269,8 +283,13 @@ function bowl(add, label, t, s, mega) {
       let a = -Math.atan2(v - z, u - x);
       let obj = new T.Object3D();
       obj.position.set((x + u) / 2, y, (z + v) / 2);
-      obj.rotation.set(0, a, tilt, "YXZ");
-      obj.scale.set(Math.hypot(u - x, v - z) + 0.12, h, d);
+      obj.rotation.set(
+        0,
+        a,
+        tilt ? Math.sign(tilt) * Math.atan2(H, Math.hypot(u - x, v - z)) : 0,
+        "YXZ",
+      );
+      obj.scale.set(Math.hypot(u - x, v - z, tilt ? H : 0) + 0.12, h, d);
       obj.updateMatrix();
       let col = typeof c === "function" ? c(i) : c;
       add.matrix(obj.matrix, col);
@@ -363,6 +382,18 @@ export function building(scene, p, s) {
     if (k === "parking")
       for (let i = -3; i <= 3; i += 3) car(add, i, 0, i ? c : amber);
     if (k === "plaza") statue(add, 0);
+    if (t >= 2 && k !== "path")
+      for (let j of [-1, 1]) lamp(add, j * (w / 2 - 0.3), -d / 2 + 0.4, 3);
+    if (t === 3 && k !== "path")
+      for (let j of [-1, 1]) tree(add, j * (w / 2 - 0.5), d / 2 - 0.5, 3);
+    if (k === "path" && t > 1)
+      for (let j of [-1, 1])
+        add(j * 0.89, 0.13, 0, 0.13, 0.13, 2, t === 2 ? white : amber);
+    if (k === "helipad" && s.assets.Helicopter) {
+      add(0, 1.6, 0, 3, 2.5, 4, c, "ball");
+      add(0, 2, -2, 1, 1, 5, dark);
+      add(0, 3, 0, 8, 0.18, 0.3, dark);
+    }
     if (k === "helipad") label("H", 0, 1, 0, 2, 2);
   } else {
     let h = t * 2 + 1.6,
@@ -376,6 +407,25 @@ export function building(scene, p, s) {
       d - 0.4,
       k === "shed" ? 0xc47135 : s.climate === 0 ? 0xd5a467 : white,
     );
+    if (k === "clinic") {
+      add(0, h + 1.6, 0, 2, 0.6, 0.4, 0xff2744);
+      add(0, h + 1.6, 0, 0.6, 2, 0.4, 0xff2744);
+    }
+    if (k === "indoor") {
+      add(0, h, 0, w, h, d, 0x498ac5, "ball");
+    }
+    if (k === "shop" || k === "canteen")
+      for (let i = 0; i < 10; i++)
+        add(
+          ((i - 4.5) * w) / 10,
+          2.6,
+          d / 2,
+          w / 10,
+          0.23,
+          1,
+          i % 2 ? white : c,
+        );
+    if (k === "house" && s.assets.Car) car(add, w * 0.28, d * 0.48, amber);
     for (let i = 0; i < w - 1; i += 0.44)
       add(-w / 2 + 0.48 + i, h / 2, d / 2 - 0.19, 0.035, h, 0.04, wood);
     for (let i = 0; i < t; i++) {

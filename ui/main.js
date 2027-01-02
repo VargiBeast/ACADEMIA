@@ -13,7 +13,7 @@ let g = restore() || G.fresh(Date.now() >>> 0),
   world,
   timer,
   current = "",
-  prev = "",
+  orbit = false,
   stick = { x: 0, z: 0 };
 const svg = (n) =>
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">' +
@@ -108,7 +108,8 @@ function hud() {
   $("aside").innerHTML = building
     ? btn("exit", svg("check") + " Done", "gold") +
       btn("Build", "Blueprints") +
-      btn("Land", "Land")
+      btn("Land", "Land") +
+      (world.flat ? "" : btn("drone", orbit ? "Grid" : "Drone"))
     : btn("Build", svg("hammer") + " Build", "gold") +
       btn("week", "Next week " + svg("chevrons-right"));
   document.body.classList.toggle("build", building);
@@ -164,6 +165,7 @@ function click(x, z) {
 }
 world = play($("canvas"), {
   site: () => s,
+  orbit: () => orbit,
   building: () => building,
   selected: () => idx,
   pending: () => b,
@@ -203,6 +205,7 @@ function panel(n, msg = "", keep = false) {
       money(t.wage) +
       "/wk</small>";
   if (["Build", "Custom", "Auto", "Land", "Upgrades"].includes(n)) {
+    orbit = false;
     building = true;
     hud();
     html = tabs("Auto", "Custom", "Upgrades", "Land");
@@ -288,6 +291,16 @@ function panel(n, msg = "", keep = false) {
     html = tabs("Inbox", "Squad", "History");
     if (n === "Inbox") {
       s.read = true;
+      const inv = G.invitation(s);
+      if (inv)
+        html +=
+          "<h3>" +
+          inv[0] +
+          "</h3><p>" +
+          inv[1] +
+          "</p>" +
+          btn("choice:0", inv[2]) +
+          btn("choice:1", inv[3]);
       html +=
         row(
           "Weekly forecast · " + money(a.revenue - a.expenses),
@@ -348,7 +361,7 @@ function panel(n, msg = "", keep = false) {
               ["contract", "Renew · €300", "Protection for 12 weeks"],
               ["promote", "Promote to senior", "Age 16+ · retain until 33"],
               ["loan", "Loan · +€350", "4 weeks · +4 growth"],
-              ["sell", "Graduate & sell", money(G.value(p))],
+              ["graduate", "Graduate & sell", money(G.value(p))],
             ].map(([k, l, v]) => tile(k + ":" + p.id, l, v)),
           )) +
       btn("Squad", "Back to squad");
@@ -361,7 +374,15 @@ function panel(n, msg = "", keep = false) {
           "Division " + s.division + " · Week " + s.week + "/12",
           "<strong>" + s.points + " pts</strong>",
         ) +
-        "<p>22 points win the division and secure promotion where possible. Below 10 risks relegation. The strongest seven available players start.</p>" +
+        "<p>First earns promotion, last risks relegation. Goal difference breaks ties. Your strongest seven available players start.</p>" +
+        G.standings(s)
+          .map((team, i) =>
+            row(
+              i + 1 + ". " + esc(team.name) + (team.id ? "" : " ★"),
+              team.gd + " GD · " + team.pts + " pts",
+            ),
+          )
+          .join("") +
         row(s.result ? esc(s.result) : "Ready for kick-off") +
         btn("week", "Play league fixture · Next week", "gold") +
         tile(
@@ -528,6 +549,30 @@ function panel(n, msg = "", keep = false) {
       btn("found:" + n.split(":")[1], "Open in " + city + ", " + c, "gold") +
       btn("World", "Back to map");
   }
+  if (n === "Cheats")
+    html =
+      "<p>Optional sandbox tools. Effects apply immediately to this site.</p>" +
+      tiles(
+        [
+          "BILLIONAIRE",
+          "GENERATIONAL",
+          "GOLDENGENERATION",
+          "SUPERCOACH",
+          "MAXFACILITIES",
+        ].map((k, i) =>
+          tile(
+            "code:" + i,
+            k,
+            [
+              "+€1 billion",
+              "One elite prospect",
+              "Five elite prospects",
+              "Free 100-skill coach",
+              "Upgrade existing buildings",
+            ][i],
+          ),
+        ),
+      );
   if (n === "More")
     html =
       row(esc(s.city) + " · Season " + s.season, "Week " + s.week) +
@@ -535,6 +580,7 @@ function panel(n, msg = "", keep = false) {
       btn("History", "Records hall") +
       btn("power", "Low power · " + (g.low ? "On" : "Off")) +
       btn("tip", "Optional tips · " + (s.tip ? "On" : "Off")) +
+      btn("Cheats", "Cheats") +
       btn("New", "New game") +
       "<p>Move with WASD, arrows or the joystick. Drag to turn and scroll or pinch to zoom. Collect coins and gifts on foot. Progress saves on this device.</p>";
   if (n === "New")
@@ -577,7 +623,13 @@ function act(id) {
     case "close":
       dlg.close();
       return;
+    case "drone":
+      orbit = !orbit;
+      b = null;
+      idx = -1;
+      break;
     case "exit":
+      orbit = false;
       building = false;
       b = null;
       idx = -1;
@@ -586,18 +638,42 @@ function act(id) {
     case "tip":
       s.tip = !s.tip;
       break;
+    case "code":
+      if (i === 0) s.cash += 1e9;
+      if (i === 1 || i === 2)
+        for (let j = 0; j < (i === 1 ? 1 : 5); j++) {
+          let p = G.player(s);
+          p.skill = 85;
+          p.max = 100;
+          s.targets.unshift(p);
+        }
+      if (i === 3)
+        s.staff.push({
+          name: "Master coach",
+          role: "Coach",
+          ability: 100,
+          wage: 0,
+        });
+      if (i === 4) {
+        s.pieces = s.pieces.map((p) => ({ ...p, tier: 3 }));
+        s.undo = null;
+      }
+      rebuild = true;
+      msg = i === 1 || i === 2 ? "Prospects added to Trials" : "Cheat applied";
+      break;
     case "power":
       g.low = !g.low;
       rebuild = true;
       break;
     case "whistle":
       if (!G.whistle(s)) return;
-      toast("Whistle · −45s");
+      toast("Training boosted");
       break;
     case "week":
+      let count = s.squad.length + s.staff.length;
       msg = G.week(s);
       s.read = false;
-      rebuild = true;
+      rebuild = count !== s.squad.length + s.staff.length;
       break;
     case "cup":
       ok = G.pay(s, 250);
@@ -606,6 +682,10 @@ function act(id) {
     case "tactic":
       if (v.includes("-")) s.form = v;
       else s.style = v;
+      break;
+    case "choice":
+      ok = G.respond(s, i);
+      rebuild = true;
       break;
     case "scout":
       ok = G.scout(s, i);
@@ -624,13 +704,13 @@ function act(id) {
       s.staff.splice(i, 1);
       rebuild = true;
       break;
+    case "graduate": {
+      ok = G.deal(s, i, "sell");
+      target = "Squad";
+      rebuild = true;
+      break;
+    }
     case "sell":
-      if (current === "player:" + v && dlg.open) {
-        ok = G.deal(s, i, k);
-        target = "Squad";
-        rebuild = true;
-        break;
-      }
       if (!p) return;
       arr.splice(i, 1);
       ok = L.edit(s, arr, -L.refund(p));
@@ -663,7 +743,9 @@ function act(id) {
       ok = L.edit(s, arr, L.quote(s, arr));
       if (ok) {
         target = "";
-        msg = "Campus installed";
+        world.home?.();
+        orbit = !world.flat;
+        msg = "Campus built · Drag to orbit";
       }
       rebuild = true;
       break;
@@ -672,6 +754,7 @@ function act(id) {
       rebuild = true;
       break;
     case "pick":
+      orbit = false;
       idx = -1;
       b = L.snap(L.piece(v, 0, 0), ...world.center());
       target = "";
