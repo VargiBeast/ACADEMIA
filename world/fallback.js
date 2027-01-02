@@ -64,6 +64,9 @@ export function createFallbackWorld(container, options = {}) {
     },
     rotatePlacement() {},
     cancelPlacement() {},
+    confirmPlacement() {
+      return { ok: false, reasons: ["fallback"] };
+    },
     removeSelected() {
       return { ok: false, reasons: ["fallback"] };
     },

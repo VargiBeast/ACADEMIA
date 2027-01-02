@@ -274,6 +274,19 @@ document.querySelector("#moveBuild").addEventListener("click", () => {
   log(started ? "Move started" : "Select a building first");
 });
 document.querySelector("#rotatePlace").addEventListener("click", () => world.rotatePlacement?.(90));
+document.querySelector("#confirmPlace").addEventListener("click", () => {
+  const result = world.confirmPlacement?.();
+  const status = document.querySelector("#placeStatus");
+  if (result?.ok) {
+    persistLayout();
+    if (status) status.textContent = "Custom mode: select a building, then Move, Rotate or Remove. R rotates, Esc cancels.";
+    log(`Confirmed ${result.building?.type || "building"}`);
+  } else if (status) {
+    status.textContent = result?.reasons?.includes("inactive")
+      ? "Start Place or Move before confirming."
+      : `Blocked: ${(result?.reasons || ["unknown"]).join(", ")}`;
+  }
+});
 document.querySelector("#cancelPlace").addEventListener("click", () => world.cancelPlacement?.());
 document.querySelector("#removeBuild").addEventListener("click", () => {
   const result = world.removeSelected?.();

@@ -679,6 +679,10 @@ export async function createRuntime(THREE, container, options = {}) {
       canvas.dataset.placing = "0";
       refreshGhost();
     },
+    confirmPlacement() {
+      if (!placement.active) return { ok: false, reasons: ["inactive"] };
+      return confirmPlacement();
+    },
     removeSelected() {
       if (!construction.selectedId) return { ok: false, reasons: ["missing"] };
       const result = removeBuilding(construction, construction.selectedId);
