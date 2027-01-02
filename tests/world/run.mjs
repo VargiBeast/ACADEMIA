@@ -26,9 +26,13 @@ import { CAMERA_MODES, CONSTRUCTION_MODES } from "../../world/logic/constants.js
 import { resolveLook, THEME_LOOKS, LOCATION_LOOKS } from "../../world/logic/themes.js";
 import { buildReplay, pitchFromShot, sampleReplay, replayPose } from "../../world/logic/replay.js";
 import { beginPlace, beginMove, rotateGhost, candidateFromSession, createPlacementSession, placeableCatalog } from "../../world/logic/placement.js";
-import { createLiveAcademy, simulateAcademyMatch, advanceLiveAcademy } from "../../world/logic/sim-bridge.js";
+import { createLiveAcademy, simulateAcademyMatch, advanceLiveAcademy, applyLiveAction } from "../../world/logic/sim-bridge.js";
 import { normalizeTheme } from "../../world/logic/snapshot.js";
 import { campusRoutine, createDugouts } from "../../world/render/props.js";
+import { createCoachState, readMoveAxes, stepCoach, spawnCollectibles, collectNearby, nearTrainingPitch } from "../../world/logic/coach.js";
+import { ACADEMY_SITES, dirtStartSnapshot, neighbouringPlots, chunkVisible, lodRadius } from "../../world/logic/sites.js";
+import { staffNpcPlan, hireCandidates, applyHireView, applyFireView } from "../../world/logic/staff-view.js";
+import { buildingTier, upgradeCost, upgradeRequest } from "../../world/logic/tiers.js";
 
 const results = [];
 function test(name, fn) {
@@ -232,6 +236,8 @@ test("custom placement session snaps, rotates and keeps move identity", () => {
   assert.equal(candidateFromSession(session, "clubhouse").id, "clubhouse");
   assert.ok(placeableCatalog().length >= 20);
   assert.ok(placeableCatalog().some((item) => item.type === "indoorArena"));
+  assert.ok(placeableCatalog().some((item) => item.type === "path"));
+  assert.ok(placeableCatalog().some((item) => item.type === "lamp"));
   assert.equal(placeableCatalog().find((item) => item.type === "indoorArena").label, "Indoor arena");
 });
 
@@ -395,6 +401,72 @@ test("later academy stages simulate an 11-a-side match", () => {
   assert.equal(seniorMatch.replay.teamSize, 11);
   assert.ok(seniorMatch.replay.awayPlayers.length >= 11);
   assert.ok(seniorMatch.replay.awayPlayers[0].name);
+});
+
+test("coach movement, collectibles and training proximity stay deterministic", () => {
+  const coach = createCoachState({ x: 0, z: 0 });
+  const axes = readMoveAxes(new Set(["w"]));
+  stepCoach(coach, axes, 0, 0.5, 260);
+  assert.ok(coach.z < 0);
+  assert.equal(nearTrainingPitch({ x: 2, z: 2 }), true);
+  const items = spawnCollectibles(1);
+  items[0].x = coach.x;
+  items[0].z = coach.z;
+  assert.equal(collectNearby(coach, items).length, 1);
+});
+
+test("new academy sites start on a dirt pitch and expose neighbouring plots", () => {
+  const start = dirtStartSnapshot("tokyo");
+  assert.equal(start.academy.stage, 1);
+  assert.equal(start.academy.location, "tokyo");
+  assert.equal(ACADEMY_SITES.length >= 6, true);
+  assert.equal(neighbouringPlots("trondheim").length, 4);
+  assert.equal(chunkVisible({ x: 0, z: 0 }, { x: 10, z: 10 }, 40), true);
+  assert.ok(lodRadius("low") < lodRadius("high"));
+});
+
+test("staff hire and fire stay in the world view model", () => {
+  const hired = applyHireView([], hireCandidates(3)[0]);
+  assert.equal(hired.length, 1);
+  assert.equal(applyFireView(hired, hired[0].id).length, 0);
+  assert.equal(staffNpcPlan([{ id: "s1", name: "Ada", role: "scout" }])[0].role, "scout");
+});
+
+const fresh = await createLiveAcademy({ seed: 20260701, stage: 1 });
+test("new live academy starts on a dirt pitch with the v2.1 staff market and quests", () => {
+  assert.equal(fresh.source, "simulation");
+  assert.equal(fresh.state.academy.stage, 1);
+  assert.equal(fresh.state.finances.balance, 8000);
+  assert.ok(fresh.state.staff.every((member) => member.appearance && member.positionHint));
+  assert.ok((fresh.state.staffMarket || []).length >= 1);
+  assert.equal((fresh.state.quests || []).length, 7);
+  assert.ok((fresh.state.idle?.collectibles || []).length >= 1);
+});
+
+test("simulation hire, boost, collect and site switch stay on the live state", () => {
+  const hired = applyLiveAction(fresh, "hireStaff", fresh.state.staffMarket[0].id);
+  assert.equal(hired.result.ok, true);
+  const boosted = applyLiveAction(hired.live, "boostTrainingTimer", { seconds: 30, source: "whistle" });
+  assert.equal(boosted.result.ok, true);
+  const item = hired.live.state.idle.collectibles.find((drop) => !drop.collected);
+  const collected = applyLiveAction(boosted.live, "collectItem", item.id);
+  assert.equal(collected.result.ok, true);
+  collected.live.state.finances.balance = 80000;
+  const opened = applyLiveAction(collected.live, "openAcademySite", { country: "ES", activate: true });
+  assert.equal(opened.result.ok, true);
+  assert.equal(opened.live.state.academy.stage, 1);
+  const back = applyLiveAction(opened.live, "switchActiveSite", fresh.state.sites[0].id);
+  assert.equal(back.result.ok, true);
+});
+
+test("upgrade costs rise and visual tiers change with stage", () => {
+  assert.equal(buildingTier(1), 1);
+  assert.equal(buildingTier(14), 3);
+  assert.equal(buildingTier(25), 5);
+  assert.ok(upgradeCost(8) > upgradeCost(1));
+  const request = upgradeRequest(4);
+  assert.equal(request.stage, 5);
+  assert.ok(request.cost > 0);
 });
 
 const failed = results.filter((r) => !r.ok);

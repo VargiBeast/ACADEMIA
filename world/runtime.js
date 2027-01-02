@@ -29,6 +29,28 @@ import { createVehicles } from "./render/vehicles.js";
 import { createVisitors } from "./render/visitors.js";
 import { createTrainingProps, createThemeLandmarks, createScoreboard, createDugouts, campusRoutine } from "./render/props.js";
 import { createBirds } from "./render/birds.js";
+import {
+  createCoachState,
+  readMoveAxes,
+  stepCoach,
+  nearTrainingPitch,
+  collectNearby,
+  spawnCollectibles,
+  trainingBoostEvent,
+  followCameraPose,
+} from "./logic/coach.js";
+import { createCoachAvatar, animateCoach } from "./render/coach.js";
+import {
+  createTycoonCampus,
+  createCollectibleMeshes,
+  createYouthCrowd,
+  createFamilyWalkers,
+  createBoostMarkers,
+} from "./render/tycoon.js";
+import { createOpenWorld } from "./render/openworld.js";
+import { WORLD_RADIUS } from "./logic/sites.js";
+import { staffNpcPlan } from "./logic/staff-view.js";
+import { upgradeRequest } from "./logic/tiers.js";
 
 function hintsFromWindow() {
   return {
@@ -78,7 +100,11 @@ export async function createRuntime(THREE, container, options = {}) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityInfo.preset.pixelRatio));
   renderer.shadowMap.enabled = qualityInfo.preset.shadows;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = options.playable ? THREE.ACESFilmicToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = options.playable ? 1.12 : 1;
+  const playable = Boolean(options.playable);
+  let buildMode = !playable;
+  if (playable) canvas.dataset.playable = "1";
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog("#c9d7c4", 90, 280);
@@ -134,6 +160,48 @@ export async function createRuntime(THREE, container, options = {}) {
   scene.add(crowd.group, vehicles.group, visitors.group, trainingProps.group, landmarks.group, scoreboard.group, dugouts.group, birds.group);
 
   const controls = createCameraController(THREE, camera, canvas, () => snapshot.buildings);
+  const coachState = createCoachState();
+  const coachAvatar = playable ? createCoachAvatar(THREE) : null;
+  if (coachAvatar) scene.add(coachAvatar.group);
+  let tycoon = playable ? createTycoonCampus(THREE, snapshot.academy.stage, snapshot.stageInfo.landRadius) : null;
+  if (tycoon) scene.add(tycoon.group);
+  let pickups = spawnCollectibles(snapshot.academy.stage);
+  let pickupView = playable ? createCollectibleMeshes(THREE, pickups) : null;
+  if (pickupView) scene.add(pickupView.group);
+  const youth = playable ? createYouthCrowd(THREE, qualityInfo.resolved === "low" ? 12 : 28) : null;
+  if (youth) scene.add(youth.group);
+  const families = playable ? createFamilyWalkers(THREE, qualityInfo.resolved === "low" ? 4 : 8) : null;
+  if (families) scene.add(families.group);
+  const boosts = playable ? createBoostMarkers(THREE) : null;
+  if (boosts) scene.add(boosts.group);
+  let openWorld = playable ? createOpenWorld(THREE, options.siteId || "trondheim", look, qualityInfo.resolved) : null;
+  if (openWorld) scene.add(openWorld.group);
+  const staffNpcs = [];
+  const coachKeys = new Set();
+  let coachStick = { x: 0, z: 0 };
+  let followDistance = 22;
+  let followYaw = 0;
+  let lastBoostAt = 0;
+  const onCoachKeyDown = (event) => {
+    if (!playable || buildMode) return;
+    if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+    coachKeys.add(event.key);
+  };
+  const onFollowWheel = (event) => {
+    if (!playable || buildMode) return;
+    event.preventDefault();
+    followDistance = Math.min(18, Math.max(6, followDistance + (event.deltaY > 0 ? 0.8 : -0.8)));
+  };
+  const onCoachKeyUp = (event) => coachKeys.delete(event.key);
+  if (playable) {
+    window.addEventListener("keydown", onCoachKeyDown);
+    window.addEventListener("keyup", onCoachKeyUp);
+    canvas.addEventListener("wheel", onFollowWheel, { passive: false });
+    lighting.hemi.intensity = 1.35;
+    lighting.sun.intensity = 1.55;
+    scene.fog.near = 120;
+    scene.fog.far = 340;
+  }
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
 
@@ -163,6 +231,7 @@ export async function createRuntime(THREE, container, options = {}) {
       scene.remove(actor.group);
     });
     actors.splice(0, actors.length);
+    staffNpcs.splice(0, staffNpcs.length);
     clearReplayCast();
   }
 
@@ -208,6 +277,26 @@ export async function createRuntime(THREE, container, options = {}) {
       controls.state.radius = Math.max(78, Math.min(148, stage.landRadius * 0.46));
     }
     lastStage = stage.id;
+    if (playable && stage.id >= 14 && Math.hypot(coachState.x, coachState.z) < 100) {
+      coachState.x = 62;
+      coachState.z = 58;
+    }
+    if (playable) {
+      if (tycoon) {
+        scene.remove(tycoon.group);
+        tycoon = createTycoonCampus(THREE, stage.id, stage.landRadius);
+        scene.add(tycoon.group);
+      }
+      if (openWorld) {
+        scene.remove(openWorld.group);
+        openWorld = createOpenWorld(THREE, options.siteId || snapshot.academy.location, look, qualityInfo.resolved);
+        scene.add(openWorld.group);
+      }
+      pickups = spawnCollectibles(stage.id);
+      if (pickupView) scene.remove(pickupView.group);
+      pickupView = createCollectibleMeshes(THREE, pickups);
+      scene.add(pickupView.group);
+    }
     const night = hour < 6.5 || hour > 19.4 || stage.lighting !== "day";
     look = resolveLook(snapshot.academy.theme, snapshot.academy.location);
     for (const building of snapshot.buildings) {
@@ -281,19 +370,32 @@ export async function createRuntime(THREE, container, options = {}) {
     scene.remove(visitors.group);
     visitors = createVisitors(THREE, stage.id, hour, weatherName, qualityInfo.resolved);
     scene.add(crowd.group, vehicles.group, visitors.group);
-    snapshot.staff.slice(0, 5).forEach((member, i) => {
+    staffNpcPlan(snapshot.staff).slice(0, qualityInfo.resolved === "low" ? 4 : 8).forEach((member, i) => {
       const actor = createFootballer(
         THREE,
         {
           id: member.id,
           name: member.name,
           role: "STAFF",
-          kit: { shirt: "#d9dde0", shorts: "#1b2c24", socks: "#f4f7f2" },
+          kit: {
+            shirt: member.appearance?.kitColor || (member.role === "coach" ? "#2f6fed" : member.role === "scout" ? "#f0c14a" : "#d9dde0"),
+            shorts: "#1b2c24",
+            socks: member.appearance?.accentColor || "#f4f7f2",
+          },
         },
         lod,
       );
-      actor.group.position.set(48 + i * 2.2, 0, 22);
+      actor.staffRole = member.role;
+      const hint = member.positionHint;
+      actor.group.position.set(
+        Number.isFinite(hint?.x) ? hint.x : member.role === "coach" ? -18 : 48 + i * 2.2,
+        0,
+        Number.isFinite(hint?.z) ? hint.z : member.role === "scout" ? 70 : 22,
+      );
+      if (member.appearance?.heightScale) actor.group.scale.setScalar(member.appearance.heightScale);
+      if (member.activity === "scouting_mission") actor.group.visible = false;
       actors.push(actor);
+      staffNpcs.push(actor);
       scene.add(actor.group);
     });
   }
@@ -352,6 +454,7 @@ export async function createRuntime(THREE, container, options = {}) {
   }
 
   function pick(event) {
+    if (playable && !buildMode) return;
     if (controls.wasDrag()) return;
     pointerToGround(event);
     if (placement.active) {
@@ -435,7 +538,52 @@ export async function createRuntime(THREE, container, options = {}) {
     if (paused) return;
     const dt = Math.min(0.1, clock.getDelta());
     const t = clock.elapsedTime;
-    controls.update(dt, reducedMotion);
+    options.onIdleTick?.(dt);
+    if (playable) {
+      if (!buildMode) {
+        const axes = readMoveAxes(coachKeys, coachStick);
+        stepCoach(coachState, axes, followYaw, dt, WORLD_RADIUS);
+        const pose = followCameraPose(coachState, followDistance, 15, followYaw);
+        camera.position.x += (pose.x - camera.position.x) * Math.min(1, dt * 6);
+        camera.position.y += (pose.y - camera.position.y) * Math.min(1, dt * 6);
+        camera.position.z += (pose.z - camera.position.z) * Math.min(1, dt * 6);
+        camera.lookAt(pose.lookX, pose.lookY, pose.lookZ);
+        const taken = collectNearby(coachState, pickups);
+        taken.forEach((item) => options.onCollect?.(item));
+        const near = nearTrainingPitch(coachState);
+        boosts?.setVisible(near);
+        if (near && t - lastBoostAt > 5) {
+          lastBoostAt = t;
+          const boost = trainingBoostEvent(coachState, "proximity");
+          if (boost) options.onTrainingBoost?.(boost);
+        }
+      } else {
+        controls.update(dt, reducedMotion);
+        boosts?.setVisible(false);
+      }
+      if (coachAvatar) {
+        coachAvatar.group.position.set(coachState.x, 0, coachState.z);
+        coachAvatar.group.rotation.y = coachState.yaw;
+        animateCoach(coachAvatar, t, !buildMode && coachState.moving, reducedMotion);
+      }
+      pickupView?.update(t, reducedMotion);
+      youth?.update(t, reducedMotion);
+      families?.update(dt, reducedMotion);
+      boosts?.update(t, reducedMotion);
+      openWorld?.update(coachState, qualityInfo.resolved);
+      staffNpcs.forEach((npc, i) => {
+        if (reducedMotion) return;
+        if (npc.staffRole === "scout") {
+          npc.group.position.x = 40 + Math.sin(t * 0.25 + i) * 70;
+          npc.group.position.z = 90 + Math.cos(t * 0.2 + i) * 40;
+        } else if (npc.staffRole === "coach") {
+          npc.group.position.x = -16 + Math.sin(t * 0.8 + i) * 6;
+          npc.group.position.z = 10 + (i % 3) * 3;
+        }
+      });
+    } else {
+      controls.update(dt, reducedMotion);
+    }
     sky.update(dt, reducedMotion);
     terrain.update?.(dt, reducedMotion);
     if (sky.stars) {
@@ -579,7 +727,8 @@ export async function createRuntime(THREE, container, options = {}) {
       });
       snapshot = preview;
       rebuild();
-      options.onUpgradeRequest?.(upgradeData.upgradeId || `stage-${nextStage}`);
+      const request = { ...upgradeRequest(upgradeData.fromStage || nextStage - 1), ...upgradeData, stage: nextStage };
+      options.onUpgradeRequest?.(request);
       return preview.stageInfo;
     },
     setConstructionMode(mode) {
@@ -645,6 +794,9 @@ export async function createRuntime(THREE, container, options = {}) {
       resizeObserver?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("keydown", onKeyPlace);
+      window.removeEventListener("keydown", onCoachKeyDown);
+      window.removeEventListener("keyup", onCoachKeyUp);
+      canvas.removeEventListener("wheel", onFollowWheel);
       controls.dispose();
       weather.dispose();
       vegetation.dispose();
@@ -804,6 +956,65 @@ export async function createRuntime(THREE, container, options = {}) {
     },
     getTheme() {
       return theme;
+    },
+    setCoachInput(stick = {}) {
+      coachStick = { x: Number(stick.x) || 0, z: Number(stick.z) || 0 };
+    },
+    blowWhistle() {
+      const boost = trainingBoostEvent(coachState, "whistle");
+      if (boost) options.onTrainingBoost?.(boost);
+      return boost;
+    },
+    getCoachState() {
+      return { ...coachState, nearPitch: nearTrainingPitch(coachState) };
+    },
+    setFollowZoom(delta) {
+      followDistance = Math.min(18, Math.max(6, followDistance + Number(delta) || 0));
+      return followDistance;
+    },
+    setBuildMode(enabled) {
+      if (!playable) return Boolean(enabled);
+      buildMode = Boolean(enabled);
+      canvas.dataset.playable = buildMode ? "0" : "1";
+      coachKeys.clear();
+      coachStick = { x: 0, z: 0 };
+      if (buildMode) {
+        controls.applyMode("aerial");
+        controls.state.desiredTarget.set(0, 2, 0);
+        grid.visible = construction.mode === "custom";
+      } else {
+        cancelPlacement(placement);
+        ghost.visible = false;
+        canvas.dataset.placing = "0";
+        grid.visible = false;
+      }
+      return buildMode;
+    },
+    getBuildMode() {
+      return buildMode;
+    },
+    setStaffRoster(staff = []) {
+      snapshot.staff = Array.isArray(staff) ? staff.map((member) => ({ ...member })) : [];
+      rebuild();
+      return snapshot.staff;
+    },
+    getOpenWorldPlots() {
+      return openWorld?.plots || [];
+    },
+    setCollectibles(items = []) {
+      pickups = (Array.isArray(items) ? items : [])
+        .filter((item) => !item.collected)
+        .map((item) => ({
+          id: item.id,
+          kind: item.type || item.kind || "gift",
+          x: Number(item.positionHint?.x ?? item.x) || 0,
+          z: Number(item.positionHint?.z ?? item.z) || 0,
+          collected: Boolean(item.collected),
+        }));
+      if (pickupView) scene.remove(pickupView.group);
+      pickupView = createCollectibleMeshes(THREE, pickups);
+      scene.add(pickupView.group);
+      return pickups;
     },
   };
 

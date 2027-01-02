@@ -2,7 +2,10 @@ import { createWorld, listStages } from "./index.js";
 import { getStage } from "./logic/stages.js";
 import { createMockSnapshot } from "./mock/simulation-mock.js";
 import { placeableCatalog } from "./logic/placement.js";
-import { createLiveAcademy, simulateAcademyMatch, advanceLiveAcademy } from "./logic/sim-bridge.js";
+import { createLiveAcademy, simulateAcademyMatch, advanceLiveAcademy, applyLiveAction, refreshLiveAcademy } from "./logic/sim-bridge.js";
+import { mountTycoonHud, panelHtml } from "./hud.js";
+import { ACADEMY_SITES, getSite, dirtStartSnapshot } from "./logic/sites.js";
+import { hireCandidates, applyHireView, applyFireView } from "./logic/staff-view.js";
 
 const viewport = document.querySelector("#viewport");
 const stageInput = document.querySelector("#stage");
@@ -14,6 +17,7 @@ const stages = listStages();
 const placeType = document.querySelector("#placeType");
 let liveAcademy = null;
 let replaySpeed = 1;
+let drills = 0;
 
 function persistLayout() {
   const snap = world.getSnapshot?.();
@@ -82,7 +86,9 @@ placeableCatalog().forEach((item) => {
   option.value = item.type;
   option.textContent = item.label;
   placeType.appendChild(option);
+  document.querySelector("#buildPlaceType")?.appendChild(option.cloneNode(true));
 });
+document.body.classList.add("play-mode");
 
 const savedLayout = (() => {
   try {
@@ -99,6 +105,8 @@ if (savedLayout?.stage) {
 if (savedLayout?.theme) document.querySelector("#theme").value = savedLayout.theme;
 if (savedLayout?.location) document.querySelector("#location").value = savedLayout.location;
 const world = await createWorld(viewport, {
+  playable: new URLSearchParams(location.search).get("fallback") !== "1",
+  siteId: "trondheim",
   forceFallback: new URLSearchParams(location.search).get("fallback") === "1",
   snapshot: savedLayout?.buildings?.length
     ? { ...snapshotFor(savedLayout.stage || 1), buildings: savedLayout.buildings, academy: { ...snapshotFor(savedLayout.stage || 1).academy, stage: savedLayout.stage || 1, theme: savedLayout.theme || "scandinavian", location: savedLayout.location || "rural-trondheim" } }
@@ -126,8 +134,35 @@ const world = await createWorld(viewport, {
     if (inspect) inspect.textContent = player ? `${player.name} · ${player.role}` : `Player ${id}`;
     log(`Player selected: ${id}`);
   },
-  onUpgradeRequest(id) {
-    log(`Upgrade preview: ${id}`);
+  onUpgradeRequest(request) {
+    const cost = request?.cost != null ? ` · €${Number(request.cost).toLocaleString("en-GB")}` : "";
+    log(`Upgrade request: ${request?.upgradeId || request}${cost}`);
+  },
+  onCollect(item) {
+    if (!liveAcademy?.api?.collectItem) {
+      log(`Collected ${item.kind}`);
+      return;
+    }
+    const applied = applyLiveAction(liveAcademy, "collectItem", item.id);
+    liveAcademy = applied.live;
+    syncLiveWorld();
+    log(applied.result?.ok ? `Collected ${item.kind}` : `Collect failed: ${applied.result?.reason}`);
+  },
+  onTrainingBoost(boost) {
+    if (!liveAcademy?.api?.boostTrainingTimer) {
+      drills += 1;
+      refreshHud();
+      log(`Training boost ${boost.seconds}s`);
+      return;
+    }
+    const applied = applyLiveAction(liveAcademy, "boostTrainingTimer", { seconds: 30, source: boost.source || "whistle" });
+    liveAcademy = applied.live;
+    refreshHud();
+    log(applied.result?.ok ? `Training boost ${boost.seconds}s` : `Boost failed: ${applied.result?.reason}`);
+  },
+  onIdleTick(dt) {
+    if (!liveAcademy?.api?.tickIdleTimers || !liveAcademy.state) return;
+    liveAcademy.api.tickIdleTimers(liveAcademy.state, dt);
   },
   onPlacementRequest(building) {
     const snap = world.getSnapshot?.();
@@ -176,7 +211,7 @@ stageInput.addEventListener("input", () => {
   world.setState(snapshotFor(stage));
   showSeason();
   const hourInput = document.querySelector("#hour");
-  if (getStage(stage).lighting === "night-city") {
+  if (getStage(stage).lighting === "night-city" && document.body.classList.contains("debug-open")) {
     hourInput.value = "21";
     world.setTimeOfDay(21);
     showRoutine();
@@ -474,6 +509,183 @@ window.addEventListener("keydown", (event) => {
 });
 document.querySelector("#resetCam").addEventListener("click", () => world.resetCamera?.());
 document.querySelector("#cinematic").addEventListener("click", () => world.setCameraMode("cinematic"));
+let staffView = [];
+let candidates = hireCandidates(20260701);
+const hud = mountTycoonHud(viewport, {
+  onStick(stick) {
+    world.setCoachInput?.(stick);
+  },
+  onWhistle() {
+    const boost = world.blowWhistle?.();
+    log(boost ? "Whistle training boost" : "Walk onto the training pitch to whistle");
+  },
+  onBuildToggle() {
+    const building = !world.getBuildMode?.();
+    world.setBuildMode?.(building);
+    hud.setBuildLabel(building);
+    document.querySelector("#buildBar").hidden = !building;
+    log(building ? "Build mode: aerial camera" : "Walk mode: follow camera");
+  },
+  onPanel(kind, body) {
+    const state = liveAcademy?.state;
+    body.innerHTML = panelHtml(kind, liveAcademy, {
+      staff: state?.staff || staffView,
+      candidates: state?.staffMarket || candidates,
+      sites: liveAcademy?.api?.listAcademySites ? liveAcademy.api.listAcademySites(state) : ACADEMY_SITES,
+      missions: state?.scoutMissions || [],
+      quests: liveAcademy?.api?.getQuests ? liveAcademy.api.getQuests(state) : state?.quests || [],
+      openCountries: ["ES", "BR", "JP", "GB", "US"],
+      stage: state?.academy?.stage || Number(stageInput.value),
+      cost: Math.round(25000 * 1.28 ** ((state?.academy?.stage || Number(stageInput.value)) - 1)),
+    });
+    body.querySelectorAll("[data-hire]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const applied = applyLiveAction(liveAcademy, "hireStaff", button.dataset.hire);
+        liveAcademy = applied.live || liveAcademy;
+        syncLiveWorld();
+        log(applied.result?.ok ? `Hired ${applied.result.staff?.name}` : `Hire failed: ${applied.result?.reason}`);
+        hud.root.querySelector("[data-panel='staff']")?.click();
+      });
+    });
+    body.querySelectorAll("[data-fire]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const applied = applyLiveAction(liveAcademy, "fireStaff", button.dataset.fire);
+        liveAcademy = applied.live || liveAcademy;
+        syncLiveWorld();
+        log(applied.result?.ok ? `Fired ${applied.result.name}` : `Fire failed: ${applied.result?.reason}`);
+        hud.root.querySelector("[data-panel='staff']")?.click();
+      });
+    });
+    body.querySelector("[data-scout-start]")?.addEventListener("click", () => {
+      const applied = applyLiveAction(liveAcademy, "startScoutMission", { durationWeeks: 2 });
+      liveAcademy = applied.live || liveAcademy;
+      syncLiveWorld();
+      log(applied.result?.ok ? "Scout mission started" : `Scout failed: ${applied.result?.reason}`);
+      hud.root.querySelector("[data-panel='scout']")?.click();
+    });
+    body.querySelectorAll("[data-claim-mission]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const applied = applyLiveAction(liveAcademy, "claimScoutMission", button.dataset.claimMission);
+        liveAcademy = applied.live || liveAcademy;
+        syncLiveWorld();
+        log(applied.result?.ok ? "Scout mission claimed" : `Claim failed: ${applied.result?.reason}`);
+        hud.root.querySelector("[data-panel='scout']")?.click();
+      });
+    });
+    body.querySelectorAll("[data-claim-quest]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const applied = applyLiveAction(liveAcademy, "claimQuestReward", button.dataset.claimQuest);
+        liveAcademy = applied.live || liveAcademy;
+        refreshHud();
+        log(applied.result?.ok ? "Quest reward claimed" : `Quest failed: ${applied.result?.reason}`);
+        hud.root.querySelector("[data-panel='quests']")?.click();
+      });
+    });
+    body.querySelectorAll("[data-open]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const applied = applyLiveAction(liveAcademy, "openAcademySite", { country: button.dataset.open, activate: true });
+        liveAcademy = applied.live || liveAcademy;
+        syncLiveWorld();
+        log(applied.result?.ok ? `Opened ${applied.result.site?.name}` : `Open site failed: ${applied.result?.reason}`);
+        hud.root.querySelector("[data-panel='travel']")?.click();
+      });
+    });
+    body.querySelector("[data-upgrade]")?.addEventListener("click", () => {
+      const next = Math.min(25, Number(stageInput.value) + 1);
+      stageInput.value = String(next);
+      stageInput.dispatchEvent(new Event("input"));
+      world.previewUpgrade({ stage: next, fromStage: next - 1, upgradeId: `stage-${next}` });
+    });
+    body.querySelectorAll("[data-site]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (liveAcademy?.api?.switchActiveSite) {
+          const applied = applyLiveAction(liveAcademy, "switchActiveSite", button.dataset.site);
+          liveAcademy = applied.live || liveAcademy;
+          syncLiveWorld();
+          log(applied.result?.ok ? `Travelled to ${applied.result.site?.name}` : `Travel failed: ${applied.result?.reason}`);
+          return;
+        }
+        const site = getSite(button.dataset.site);
+        world.setState({ ...dirtStartSnapshot(site.id), staff: staffView, players: liveAcademy?.snapshot?.players || [] });
+        log(`Travelled to ${site.name}`);
+      });
+    });
+  },
+});
+
+function refreshHud() {
+  const state = liveAcademy?.state;
+  const snap = world.getSnapshot?.();
+  const quests = liveAcademy?.api?.getQuests && state ? liveAcademy.api.getQuests(state) : state?.quests || [];
+  const quest = quests.find((item) => !item.claimed) || quests[0];
+  const timer = state?.idle?.trainingTimers?.[state.activeSiteId];
+  hud.setStats({
+    reputation: state?.academy?.reputation ?? 22,
+    players: snap?.players?.length || 0,
+    capacity: state?.academy?.capacity ?? 18,
+    efficiency: Math.round(40 + (state?.facilities?.trainingQuality || 34) * 0.5),
+    moneyLabel: `€${Number(state?.finances?.balance ?? 8000).toLocaleString("en-GB")}`,
+  });
+  hud.setQuest({
+    title: quest?.title || "Train the first team",
+    progress: quest ? `${quest.progress}/${quest.target}` : `${Math.min(8, drills)}/8 drills`,
+    reward: quest ? `Reward · €${quest.reward?.cash || 0}` : "Reward · gift box",
+    timer: timer ? `${Math.ceil(timer.remainingSeconds)}s` : "04:00",
+  });
+}
+
+function syncLiveWorld() {
+  if (!liveAcademy?.state) return;
+  liveAcademy = refreshLiveAcademy(liveAcademy);
+  const siteStaff = (liveAcademy.state.staff || []).filter(
+    (member) => !liveAcademy.state.activeSiteId || member.siteId === liveAcademy.state.activeSiteId,
+  );
+  staffView = siteStaff;
+  world.setState(liveWorldState(liveAcademy));
+  world.setStaffRoster?.(siteStaff);
+  world.setCollectibles?.(liveAcademy.state.idle?.collectibles || []);
+  if (liveAcademy.state.academy?.theme) document.querySelector("#theme").value = liveAcademy.snapshot.academy.theme;
+  if (liveAcademy.state.academy?.location) document.querySelector("#location").value = liveAcademy.snapshot.academy.location;
+  stageInput.value = String(liveAcademy.snapshot.academy.stage || 1);
+  refreshHud();
+}
+
+document.querySelector("#debugToggle").addEventListener("click", () => {
+  document.body.classList.toggle("debug-open");
+});
+document.querySelector("#buildModeSelect").addEventListener("change", (event) => {
+  document.querySelector("#construction").value = event.target.value;
+  document.querySelector("#construction").dispatchEvent(new Event("change"));
+  document.querySelector("#buildStatus").textContent =
+    event.target.value === "custom"
+      ? "Custom build: place, move and rotate buildings, paths and lamps."
+      : "Auto professional layout is active.";
+});
+document.querySelector("#buildPlace").addEventListener("click", () => {
+  document.querySelector("#placeType").value = document.querySelector("#buildPlaceType").value;
+  document.querySelector("#startPlace").click();
+});
+document.querySelector("#buildMove").addEventListener("click", () => document.querySelector("#moveBuild").click());
+document.querySelector("#buildRotate").addEventListener("click", () => document.querySelector("#rotatePlace").click());
+document.querySelector("#buildConfirm").addEventListener("click", () => document.querySelector("#confirmPlace").click());
+document.querySelector("#buildCancel").addEventListener("click", () => document.querySelector("#cancelPlace").click());
+document.querySelector("#buildRemove").addEventListener("click", () => document.querySelector("#removeBuild").click());
+document.querySelector("#buildUndo").addEventListener("click", () => document.querySelector("#undoBuild").click());
+document.querySelector("#buildRedo").addEventListener("click", () => document.querySelector("#redoBuild").click());
+document.querySelector("#buildAuto").addEventListener("click", () => {
+  document.querySelector("#construction").value = "automatic";
+  document.querySelector("#construction").dispatchEvent(new Event("change"));
+  document.querySelector("#buildModeSelect").value = "automatic";
+});
+
+liveAcademy = await createLiveAcademy({
+  stage: 1,
+  theme: document.querySelector("#theme").value,
+  location: document.querySelector("#location").value,
+});
+syncLiveWorld();
+setInterval(refreshHud, 1000);
+
 document.querySelector("#upgrade").addEventListener("click", () => {
   const next = Math.min(25, Number(stageInput.value) + 1);
   stageInput.value = String(next);

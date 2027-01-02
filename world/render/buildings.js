@@ -1,4 +1,5 @@
 import { footprint } from "../logic/catalog.js";
+import { buildingTier } from "../logic/tiers.js";
 
 function mat(THREE, color, extras = {}) {
   return new THREE.MeshStandardMaterial({
@@ -206,6 +207,55 @@ function grandstand(THREE, night, look = {}) {
   return group;
 }
 
+function megaStadium(THREE, night, textures, look = {}, academyName = "ACADEMIA", spectacular = false) {
+  const group = stadiumBowl(THREE, night, textures, look, academyName);
+  const tiers = spectacular ? 4 : 3;
+  const colors = [look.accent || "#c1f870", "#3d8bff", "#ffe14a", "#ff5a5a"];
+  for (let t = 0; t < tiers; t++) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(40 + t * 2.2, 0.38, 8, 36),
+      mat(THREE, colors[t % colors.length], { roughness: 0.35, metalness: 0.15 }),
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 8.4 + t * 1.5;
+    group.add(ring);
+  }
+  for (const [x, z] of [
+    [-52, -38],
+    [52, -38],
+    [-52, 38],
+    [52, 38],
+  ]) {
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.7, spectacular ? 28 : 22, 8), mat(THREE, "#e8eef4", { metalness: 0.3 }));
+    tower.position.set(x, spectacular ? 14 : 11, z);
+    const lamp = box(THREE, 3.2, 0.5, 1.2, mat(THREE, "#fff6c8", { emissive: "#ffe9a0", emissiveIntensity: night || spectacular ? 1.1 : 0.25 }), spectacular ? 28 : 22);
+    lamp.position.set(x, 0, z);
+    group.add(tower, lamp);
+  }
+  const crown = new THREE.Mesh(
+    new THREE.TorusGeometry(spectacular ? 46 : 42, 0.28, 8, 32),
+    mat(THREE, "#f4f7fb", { metalness: 0.4, roughness: 0.25 }),
+  );
+  crown.rotation.x = Math.PI / 2;
+  crown.position.y = spectacular ? 20 : 16;
+  group.add(crown);
+  if (spectacular) {
+    for (const x of [-28, 28]) {
+      const wing = box(THREE, 16, 18, 12, mat(THREE, look.wall || "#e7eef6", { roughness: 0.35 }), 9);
+      wing.position.set(x, 0, 42);
+      const glass = box(THREE, 14, 10, 0.2, mat(THREE, "#8ec4d6", { transparent: true, opacity: 0.7, metalness: 0.35 }), 10);
+      glass.position.set(x, 0, 48.2);
+      group.add(wing, glass);
+    }
+    const academy = box(THREE, 34, 14, 16, mat(THREE, look.wall || "#f4f1ea"), 7);
+    academy.position.set(0, 0, 44);
+    const sign = box(THREE, 18, 2.2, 0.3, mat(THREE, look.accent || "#ffe14a", { emissive: look.accent || "#ffe14a", emissiveIntensity: 0.45 }), 15);
+    sign.position.set(0, 0, 52.2);
+    group.add(academy, sign);
+  }
+  return group;
+}
+
 function stadiumBowl(THREE, night, textures, look = {}, academyName = "ACADEMIA") {
   const group = new THREE.Group();
   const pitch = new THREE.Mesh(
@@ -219,7 +269,7 @@ function stadiumBowl(THREE, night, textures, look = {}, academyName = "ACADEMIA"
   pitch.rotation.x = -Math.PI / 2;
   pitch.position.y = 0.05;
   group.add(pitch);
-  const standMat = mat(THREE, look.wall || "#cfd5d8", { roughness: 0.5 });
+  const standMat = mat(THREE, "#d5dee6", { roughness: 0.42 });
   const seatMat = mat(THREE, look.accent || "#c1f870");
   for (const [x, z, rot] of [
     [0, -30, 0],
@@ -344,9 +394,17 @@ export function createBuildingMesh(THREE, building, ctx) {
     case "grandstand":
       group.add(grandstand(THREE, night, look));
       break;
-    case "stadium":
-      group.add(stadiumBowl(THREE, night, textures, look, academyName));
+    case "stadium": {
+      const tier = buildingTier(stage);
+      group.add(
+        tier >= 5
+          ? megaStadium(THREE, night, textures, look, academyName, true)
+          : tier >= 4
+            ? megaStadium(THREE, night, textures, look, academyName, false)
+            : stadiumBowl(THREE, night, textures, look, academyName),
+      );
       break;
+    }
     case "parking": {
       const lot = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), mat(THREE, "#5c6166", { map: textures.concrete() }));
       lot.rotation.x = -Math.PI / 2;
@@ -378,6 +436,20 @@ export function createBuildingMesh(THREE, building, ctx) {
       group.add(box(THREE, 1.6, 1.2, 1.6, mat(THREE, "#b7b3a8"), 0.6));
       group.add(box(THREE, 0.7, 2.4, 0.5, mat(THREE, look.accent || "#c1f870"), 2.4));
       break;
+    case "path":
+      group.add(box(THREE, 8, 0.08, 3, mat(THREE, "#2ec4c7", { roughness: 0.42 }), 0.04));
+      break;
+    case "lamp": {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 3.6, 8), mat(THREE, "#d5dde6", { metalness: 0.35 }));
+      pole.position.y = 1.8;
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 10, 10),
+        mat(THREE, "#fff4b0", { emissive: "#ffe9a0", emissiveIntensity: 0.55 }),
+      );
+      bulb.position.y = 3.65;
+      group.add(pole, bulb);
+      break;
+    }
     case "trainingCage": {
       const cage = new THREE.Mesh(
         new THREE.BoxGeometry(18, 6, 12),
@@ -452,6 +524,7 @@ export function createBuildingMesh(THREE, building, ctx) {
       group.add(box(THREE, 8, 4, 8, mat(THREE, wall)));
   }
 
+  applyBuildingTier(THREE, group, building, stage, look, night);
   if (weather === "snow" && !String(building.type).startsWith("pitch") && building.type !== "stadium" && building.type !== "parking" && building.type !== "pool" && building.type !== "floodlight" && building.type !== "fence") {
     const size = footprint(building.type, building.rotation);
     const cap = box(THREE, Math.max(3, size.w * 0.72), 0.12, Math.max(3, size.d * 0.72), mat(THREE, "#e8eef2", { roughness: 0.7 }), size.h + 0.18);
@@ -467,6 +540,48 @@ export function createBuildingMesh(THREE, building, ctx) {
     }
   });
   return group;
+}
+
+function applyBuildingTier(THREE, group, building, stage, look = {}, night = false) {
+  const tier = buildingTier(stage);
+  if (tier <= 1 || building.type === "fence") return;
+  const accent = look.accent || "#c1f870";
+  if (String(building.type).startsWith("pitch")) {
+    if (tier >= 3) {
+      const board = box(THREE, 8, 1.2, 0.2, mat(THREE, "#102419", { emissive: accent, emissiveIntensity: 0.35 }), 1.4);
+      board.position.set(0, 0, -24);
+      group.add(board);
+    }
+    return;
+  }
+  if (tier >= 2) {
+    const band = box(THREE, 0.3, 0.3, 0.3, mat(THREE, accent), 0.2);
+    band.visible = false;
+    group.add(band);
+  }
+  if (building.type === "gym" || building.type === "medical" || building.type === "classroom" || building.type === "reception" || building.type === "clubhouse" || building.type === "accommodation") {
+    if (tier >= 2) {
+      const canopy = box(THREE, 6, 0.18, 2.2, mat(THREE, accent), 3.4);
+      canopy.position.z = 5.2;
+      group.add(canopy);
+    }
+    if (tier >= 3) {
+      const glass = box(THREE, 8, 2.4, 0.12, mat(THREE, "#8ec4d6", { transparent: true, opacity: 0.65, metalness: 0.3 }), 3.2);
+      glass.position.z = 6.3;
+      group.add(glass);
+    }
+    if (tier >= 4) {
+      const tower = box(THREE, 3.2, 8, 3.2, mat(THREE, look.wall || "#e7eef6"), 8);
+      tower.position.set(6, 0, -2);
+      group.add(tower);
+    }
+    if (tier >= 5) {
+      const crown = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.18, 8, 20), mat(THREE, accent, { emissive: accent, emissiveIntensity: night ? 0.7 : 0.25 }));
+      crown.rotation.x = Math.PI / 2;
+      crown.position.y = 12;
+      group.add(crown);
+    }
+  }
 }
 
 export function createSelectionHalo(THREE) {

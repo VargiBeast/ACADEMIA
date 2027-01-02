@@ -34,6 +34,8 @@ export const BUILDING_TYPES = {
   statue: { family: "landscape", w: 3, d: 3, h: 5, selectable: true },
   equipment: { family: "training", w: 8, d: 4, h: 1.5, selectable: true },
   reception: { family: "admin", w: 12, d: 8, h: 5, selectable: true },
+  path: { family: "landscape", w: 8, d: 3, h: 0.12, selectable: true },
+  lamp: { family: "light", w: 1.2, d: 1.2, h: 3.8, selectable: true },
 };
 
 export function footprint(type, rotation = 0) {

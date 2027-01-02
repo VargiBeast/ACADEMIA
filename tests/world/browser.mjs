@@ -107,10 +107,27 @@ try {
   await cdp.send("Page.enable");
   await cdp.send("Runtime.enable");
   await cdp.send("Page.navigate", { url: `${BASE}/world/demo.html` });
-  await delay(2500);
+  await delay(4000);
 
   const title = await evaluate(cdp, "document.title");
   check("demo title", title.includes("3D Academy"), title);
+  const hudReady = await evaluate(cdp, "Boolean(document.querySelector('#tycoonHud') && document.querySelector('#whistleBtn') && document.querySelector('#joystick'))");
+  check("playable HUD mounts", hudReady === true, String(hudReady));
+  const money = await evaluate(cdp, "document.querySelector('#hudCash')?.textContent || ''");
+  check("HUD shows the dirt-pit starting balance", /8[,.]?000/.test(money), money);
+  const quest = await evaluate(cdp, "document.querySelector('#questTitle')?.textContent || ''");
+  check("quest banner uses a live simulation quest", /Whistle|Scavenger|Backroom|Scout|Train|Academy|Campus/.test(quest), quest);
+  await evaluate(cdp, `document.querySelector("[data-panel='staff']")?.click()`);
+  const staffPanel = await evaluate(cdp, "document.querySelector('#panelBody')?.textContent || ''");
+  check("staff panel lists live staff and hire candidates", /coach|scout|Hire/.test(staffPanel), staffPanel.slice(0, 160));
+  await evaluate(cdp, `document.querySelector("[data-panel='travel']")?.click()`);
+  const travelPanel = await evaluate(cdp, "document.querySelector('#panelBody')?.textContent || ''");
+  check("world map lists academy sites", /Academy|Trondheim|stage/.test(travelPanel), travelPanel.slice(0, 160));
+  await evaluate(cdp, `document.querySelector('#panelClose')?.click()`);
+  await evaluate(cdp, `document.querySelector('#buildToggle')?.click()`);
+  const buildOpen = await evaluate(cdp, "document.querySelector('#buildBar')?.hidden === false");
+  check("build mode opens the construction bar", buildOpen === true, String(buildOpen));
+  await evaluate(cdp, `document.querySelector('#buildToggle')?.click()`);
 
   const ready = await evaluate(
     cdp,
@@ -258,8 +275,8 @@ try {
   check("custom layout can be imported", /Imported/.test(imported), imported);
   await screenshot(cdp, "placement-grid-desktop");
 
-  await evaluate(cdp, `document.querySelector('#loadSim').click()`);
-  await delay(800);
+  await evaluate(cdp, `document.querySelector('#debugToggle').click(); document.querySelector('#loadSim').click()`);
+  await delay(2000);
   const liveLog = await evaluate(cdp, "document.querySelector('#events')?.textContent || ''");
   check("live academy can be loaded", /Loaded simulation academy/.test(liveLog), liveLog);
   const seasonBefore = await evaluate(cdp, "document.querySelector('#seasonLine')?.textContent || ''");
@@ -282,7 +299,7 @@ try {
   await evaluate(cdp, `document.querySelector('#fastReplay').click()`);
   const fastLabel = await evaluate(cdp, "document.querySelector('#fastReplay')?.textContent || ''");
   check("replay speed can switch to 2x", /1x speed/.test(fastLabel), fastLabel);
-  await delay(24000);
+  await delay(40000);
   const fullTime = await evaluate(cdp, "document.querySelector('#hud')?.textContent || ''");
   check("replay reaches full time", /Full time/.test(fullTime), fullTime);
   await evaluate(cdp, `document.querySelector('#fastReplay').click()`);

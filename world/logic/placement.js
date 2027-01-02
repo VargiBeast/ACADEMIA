@@ -26,6 +26,9 @@ export const PLACEABLE_TYPES = [
   "university",
   "reception",
   "busStation",
+  "path",
+  "lamp",
+  "floodlight",
 ];
 
 export function createPlacementSession() {

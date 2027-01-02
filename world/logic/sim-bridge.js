@@ -29,11 +29,12 @@ export async function createLiveAcademy(options = {}) {
   const state = sim.createSimulation({
     seed: options.seed ?? 20260701,
     academyName: options.academyName || "Trondheim Football Academy",
-    stage: options.stage ?? 7,
+    stage: options.stage ?? 1,
     theme: options.theme || "scandinavian",
     location: options.location || "rural-trondheim",
     layout: options.layout || "automatic",
     constructionMode: options.constructionMode || "automatic",
+    startingBalance: options.startingBalance,
   });
   if (!state.players.length && sim.createPlayer) {
     for (let i = 0; i < 12; i++) {
@@ -46,12 +47,33 @@ export async function createLiveAcademy(options = {}) {
       );
     }
   }
+  if (sim.generateStaffCandidates && !(state.staffMarket || []).length) {
+    sim.generateStaffCandidates(state, { count: 6 });
+  }
+  if (sim.spawnCollectibles && !(state.idle?.collectibles || []).some((item) => !item.collected)) {
+    sim.spawnCollectibles(state, { count: 4 });
+  }
+  return wrapLive(sim, state);
+}
+
+function wrapLive(sim, state) {
   return {
     source: "simulation",
     state,
     snapshot: normalizeSnapshot(state),
     api: sim,
   };
+}
+
+export function refreshLiveAcademy(live) {
+  if (!live?.state) return live;
+  return wrapLive(live.api, live.state);
+}
+
+export function applyLiveAction(live, action, ...args) {
+  if (!live?.api?.[action] || !live.state) return { ok: false, reason: "simulation_unavailable" };
+  const result = live.api[action](live.state, ...args);
+  return { live: refreshLiveAcademy(live), result };
 }
 
 export async function advanceLiveAcademy(live, duration = "week") {

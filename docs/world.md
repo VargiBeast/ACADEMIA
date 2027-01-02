@@ -10,7 +10,7 @@ Open `/world/demo.html` from a static server or GitHub Pages:
 - Production: `https://vargibeast.github.io/ACADEMIA/world/demo.html`
 - The live game header includes a small `3D campus` link to this demo.
 
-The demo loads GROK 2 through `createSimulation` and `simulateMatch` when `/simulation/` is present, and falls back to the local mock only if that import fails. Keep overlay UI such as the score HUD outside the world container: `createWorld` clears that container when it mounts the canvas.
+The demo loads GROK 2 v2.1 through `createSimulation`, `simulateMatch`, staff hire/fire, scout missions, site travel, idle timers, collectibles and quests when `/simulation/` is present, and falls back to the local mock only if that import fails. A new game starts at stage 1 on a dirt pitch with €8,000. The main demo is a walkable coach campus with a HUD overlay. The old stage browser stays behind the Debug toggle. Keep overlay UI outside the world container: `createWorld` clears that container when it mounts the canvas.
 
 ## Public API
 
@@ -25,10 +25,13 @@ const world = await createWorld(container, {
   onBuildingSelect(buildingId) {},
   onPlayerSelect(playerId) {},
   onPlacementRequest(buildingData) {},
-  onUpgradeRequest(upgradeId) {},
+  onUpgradeRequest(upgrade) {},
   onReady(info) {},
   onError(error) {},
   onReplayEnd(replay) {},
+  onCollect(item) {},
+  onTrainingBoost(boost) {},
+  playable: true,
 });
 ```
 
@@ -54,6 +57,9 @@ Returned methods:
 | `playReplay(replay)` / `pauseReplay()` / `setReplaySpeed(n)` | Drive a GROK 2 match replay |
 | `setReducedMotion(flag)` / `getCampusRoutine()` | Freeze motion, or read the current campus session |
 | `getActorPositions()` | Live player x/z for a minimap or overlay |
+| `setBuildMode(flag)` | Switch between follow-camera walk mode and aerial build mode |
+| `setCoachInput({x,z})` / `blowWhistle()` | Drive the coach from a joystick or whistle button |
+| `setStaffRoster(staff)` | Show hired coaches, scouts and staff as campus NPCs |
 
 If WebGL is missing, `createWorld` returns a fallback object with the same methods.
 
@@ -109,6 +115,8 @@ If a simulation snapshot includes `academy.stage`, `academy.location`, `academy.
 3. Forward `onBuildingSelect` to the existing management screens.
 4. Pass `setState` after every save change.
 5. Do not let the world call `pay()` or write `localStorage`.
+7. Listen for `onCollect`, `onTrainingBoost`, `onUpgradeRequest({ cost, stage })`, hire/fire requests from the HUD, and deduct money in the simulation.
+8. A new game should start from `dirtStartSnapshot()` on a bare dirt pitch. Auto construction uses the stage layouts; custom construction places buildings, paths and lamps.
 6. `sw.js` now precaches `/world/`, Three.js and the simulation modules used by the demo. Codex can extend that list during full integration.
 
 ## Tests

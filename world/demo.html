@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>ACADEMIA · 3D Academy Demo</title>
     <link rel="stylesheet" href="./demo.css" />
+    <link rel="stylesheet" href="./hud.css" />
   </head>
   <body>
     <header>
@@ -12,13 +13,37 @@
         <p class="label">GROK 1 · World engine</p>
         <h1>ACADEMIA 3D campus</h1>
       </div>
-      <a href="../index.html">Back to game</a>
+      <div class="header-actions">
+        <button id="debugToggle" type="button">Debug</button>
+        <a href="../index.html">Back to game</a>
+      </div>
     </header>
     <main>
       <section id="viewport" aria-label="3D academy viewport"></section>
       <canvas id="minimap" width="140" height="140" aria-label="Campus minimap"></canvas>
       <div id="hud" hidden></div>
-      <aside>
+      <div id="buildBar" hidden>
+        <strong>Build mode</strong>
+        <label>Construction
+          <select id="buildModeSelect">
+            <option value="automatic">Auto professional</option>
+            <option value="assisted">Assisted</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+        <select id="buildPlaceType"></select>
+        <button id="buildPlace" type="button">Place</button>
+        <button id="buildMove" type="button">Move</button>
+        <button id="buildRotate" type="button">Rotate</button>
+        <button id="buildConfirm" type="button">Confirm</button>
+        <button id="buildCancel" type="button">Cancel</button>
+        <button id="buildRemove" type="button">Remove</button>
+        <button id="buildUndo" type="button">Undo</button>
+        <button id="buildRedo" type="button">Redo</button>
+        <button id="buildAuto" type="button">Restore auto campus</button>
+        <p id="buildStatus">Auto layout is active. Switch to Custom to place buildings, paths and lamps.</p>
+      </div>
+      <aside id="debugPanel">
         <label>Evolution stage
           <input id="stage" type="range" min="1" max="25" value="1" />
         </label>

@@ -94,6 +94,33 @@ export function createFallbackWorld(container, options = {}) {
         z: -8 + Math.floor(i / 4) * 7,
       }));
     },
+    setCoachInput() {},
+    blowWhistle() {
+      return null;
+    },
+    getCoachState() {
+      return { x: 14, z: 78, yaw: Math.PI, moving: false, nearPitch: false };
+    },
+    setFollowZoom() {
+      return 11;
+    },
+    setBuildMode() {
+      return false;
+    },
+    getBuildMode() {
+      return false;
+    },
+    setStaffRoster(staff = []) {
+      snapshot.staff = Array.isArray(staff) ? staff : [];
+      paint();
+      return snapshot.staff;
+    },
+    getOpenWorldPlots() {
+      return [];
+    },
+    setCollectibles() {
+      return [];
+    },
   };
 }
 
