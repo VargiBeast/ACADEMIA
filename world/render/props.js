@@ -10,11 +10,24 @@ export function createTrainingProps(THREE) {
     group.add(cone);
     cones.push(cone);
   }
+  const board = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 1.5, 0.08),
+    new THREE.MeshStandardMaterial({ color: "#1d3b2c", roughness: 0.6 }),
+  );
+  board.position.set(14, 1.4, -10);
+  const stand = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 1.4, 0.12),
+    new THREE.MeshStandardMaterial({ color: "#8b9298", metalness: 0.3 }),
+  );
+  stand.position.set(14, 0.7, -10);
+  group.add(board, stand);
   group.visible = false;
   return {
     group,
     setRoutine(routine) {
       group.visible = routine === "fitness" || routine === "tactics";
+      board.visible = routine === "tactics";
+      stand.visible = routine === "tactics";
       cones.forEach((cone, i) => {
         cone.position.z = routine === "tactics" ? -6 : 8;
         cone.position.x = routine === "tactics" ? -8 + (i % 3) * 8 : -10 + i * 4;
@@ -72,7 +85,12 @@ export function createThemeLandmarks(THREE, look = {}, stage = 1) {
       new THREE.MeshStandardMaterial({ color: accent, metalness: 0.35 }),
     );
     fountain.position.set(18, 0.2, 32);
-    group.add(fountain);
+    const spout = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.28, 1.8, 8),
+      new THREE.MeshStandardMaterial({ color: "#9fd4e6", transparent: true, opacity: 0.72 }),
+    );
+    spout.position.set(18, 1.2, 32);
+    group.add(fountain, spout);
   } else if (look.theme === "manhattan" || look.theme === "futuristic") {
     const pylon = new THREE.Mesh(
       new THREE.BoxGeometry(0.4, 7, 0.4),
@@ -91,6 +109,11 @@ export function createThemeLandmarks(THREE, look = {}, stage = 1) {
       if (reducedMotion) return;
       flags.forEach((flag, i) => {
         flag.rotation.y = Math.sin(performance.now() / 400 + i) * 0.25;
+      });
+      group.traverse((obj) => {
+        if (obj.geometry?.type === "CylinderGeometry" && obj.position.y > 1 && obj.position.y < 1.5) {
+          obj.position.y = 1.2 + Math.sin(performance.now() / 220) * 0.16;
+        }
       });
     },
     dispose() {},
