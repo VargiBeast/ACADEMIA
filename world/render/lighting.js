@@ -28,8 +28,8 @@ export function createLighting(THREE, scene, quality) {
       const t = ((hour % 24) + 24) % 24;
       const night = t < 6.2 || t > 19.6;
       const dusk = t >= 17.5 && t <= 19.6;
-      sun.intensity = night ? 0.22 : dusk ? 0.55 : 1.15;
-      hemi.intensity = night ? 0.5 : 0.85;
+      sun.intensity = night ? 0.3 : dusk ? 0.55 : 1.15;
+      hemi.intensity = night ? 0.62 : 0.85;
       if (!night && (weather === "cloudy" || weather === "rain" || weather === "snow")) {
         sun.intensity *= weather === "cloudy" ? 0.78 : 0.62;
         hemi.intensity *= 0.9;
