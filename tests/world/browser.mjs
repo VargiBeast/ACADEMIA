@@ -179,6 +179,10 @@ try {
   await screenshot(cdp, "afternoon-tactics");
   const tacticsRoutine = await evaluate(cdp, "document.querySelector('#routine')?.textContent || ''");
   check("afternoon tactics routine is named", /tactics|rondo/i.test(tacticsRoutine), tacticsRoutine);
+  await evaluate(cdp, `document.querySelector('#hour').value = 21; document.querySelector('#hour').dispatchEvent(new Event('input'));`);
+  await delay(500);
+  const eveningRoutine = await evaluate(cdp, "document.querySelector('#routine')?.textContent || ''");
+  check("evening recovery routine is named", /evening|recovery|clubhouse/i.test(eveningRoutine), eveningRoutine);
   await evaluate(cdp, `document.querySelector('#hour').value = 16.5; document.querySelector('#hour').dispatchEvent(new Event('input'));`);
   await delay(400);
   await evaluate(cdp, `document.querySelector('#weather').value='snow'; document.querySelector('#weather').dispatchEvent(new Event('change'));`);
