@@ -82,6 +82,10 @@ export function createVegetation(THREE, count, landRadius, reducedMotion, look =
       pineGeo.dispose();
       birchGeo.dispose();
       bushGeo.dispose();
+      trunkMat.dispose();
+      pineMat.dispose();
+      birchMat.dispose();
+      bushMat.dispose();
     },
   };
 }
